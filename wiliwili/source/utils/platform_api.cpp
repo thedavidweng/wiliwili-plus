@@ -5,13 +5,62 @@
 
 #include "utils/platform_api.h"
 
+#include <atomic>
+#include <cstdio>
 #include <cstring>
+#include <mutex>
+#include <string>
 
 #if defined(__SWITCH2__)
 #include "api/bilibili/util/http.hpp"
 #include "utils/event_helper.hpp"
 #include "utils/perf_diagnostics.hpp"
 #endif
+
+namespace {
+
+std::atomic<int> gViddecEnabled{0};
+
+std::mutex& telemetryMutex() {
+    static std::mutex m;
+    return m;
+}
+
+std::string& activeDecoderStorage() {
+    static std::string s = "software";
+    return s;
+}
+
+std::string& activeTransferStorage() {
+    static std::string s = "GLES3 FBO";
+    return s;
+}
+
+}  // namespace
+
+void wiliwili_set_viddec_enabled(int enabled) { gViddecEnabled.store(enabled ? 1 : 0, std::memory_order_relaxed); }
+
+int wiliwili_viddec_enabled(void) { return gViddecEnabled.load(std::memory_order_relaxed); }
+
+void wiliwili_report_viddec_telemetry(const char* decoderName, const char* transferMode) {
+    std::lock_guard<std::mutex> lock(telemetryMutex());
+    activeDecoderStorage()  = (decoderName && decoderName[0]) ? decoderName : "software";
+    activeTransferStorage() = (transferMode && transferMode[0]) ? transferMode : "GLES3 FBO";
+}
+
+const char* wiliwili_active_decoder_name(void) {
+    thread_local char buf[64]{};
+    std::lock_guard<std::mutex> lock(telemetryMutex());
+    std::snprintf(buf, sizeof(buf), "%s", activeDecoderStorage().c_str());
+    return buf;
+}
+
+const char* wiliwili_active_transfer_mode(void) {
+    thread_local char buf[64]{};
+    std::lock_guard<std::mutex> lock(telemetryMutex());
+    std::snprintf(buf, sizeof(buf), "%s", activeTransferStorage().c_str());
+    return buf;
+}
 
 /* scheme://user:pass@host. The credentials sit between the scheme separator and
  * the first '@' in a URL that is not a bare host: that is the only part of the

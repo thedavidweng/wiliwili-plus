@@ -48,7 +48,13 @@ unset(CMAKE_CXX_FLAGS)
 # (31.25 MHz on Switch 2) without modifying the pinned submodule.
 list(APPEND APP_PLATFORM_LINK_OPTION
         "-Wl,-Map=${CMAKE_BINARY_DIR}/wiliwili.map"
-        "-Wl,--wrap=cpu_features_get_time_usec")
+        "-Wl,--wrap=cpu_features_get_time_usec"
+        "-Wl,--wrap=avcodec_open2"
+        "-Wl,--wrap=avcodec_send_packet"
+        "-Wl,--wrap=avcodec_receive_frame"
+        "-Wl,--wrap=avcodec_flush_buffers"
+        "-Wl,--wrap=avcodec_close"
+        "-Wl,--wrap=avcodec_free_context")
 
 # This port ships without third-party telemetry: analytics.h then compiles
 # without an endpoint, an identifier or a key in the binary.

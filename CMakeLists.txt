@@ -204,7 +204,10 @@ elseif (PLATFORM_SWITCH)
     if (PLATFORM_SWITCH2)
         # Switch 2 keeps its own entry point in this repository: it records every
         # service stage in boot.log and reports a failed boot on a text console.
-        list(APPEND MAIN_SRC ${CMAKE_SOURCE_DIR}/platform/switch2/switch2_wrapper.c)
+        list(APPEND MAIN_SRC
+                ${CMAKE_SOURCE_DIR}/platform/switch2/switch2_wrapper.c
+                ${CMAKE_SOURCE_DIR}/platform/switch2/switch2_viddec.cpp
+                ${CMAKE_SOURCE_DIR}/platform/switch2/switch2_lavc_wrap.cpp)
     else ()
         # System service initialization functions required for libnx
         list(APPEND MAIN_SRC ${BOREALIS_LIBRARY}/lib/platforms/switch/switch_wrapper.c)
@@ -228,6 +231,8 @@ set_source_files_properties(
         wiliwili/source/view/mpv_core.cpp
         wiliwili/source/activity/setting_activity.cpp
         wiliwili/source/activity/dlna_activity.cpp
+        platform/switch2/switch2_viddec.cpp
+        platform/switch2/switch2_lavc_wrap.cpp
         PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 
 # building release file

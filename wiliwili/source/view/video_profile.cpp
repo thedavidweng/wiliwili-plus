@@ -8,6 +8,7 @@
 #include "view/video_profile.hpp"
 #include "view/mpv_core.hpp"
 #include "utils/perf_diagnostics.hpp"
+#include "utils/platform_api.h"
 
 VideoProfile::VideoProfile() {
     this->inflateFromXMLRes("xml/views/video_profile.xml");
@@ -40,7 +41,12 @@ void VideoProfile::update() {
     const int fps            = static_cast<int>(mpvCore->getInt("container-fps"));
     const int renderW        = static_cast<int>(brls::Application::windowWidth);
     const int renderH        = static_cast<int>(brls::Application::windowHeight);
-    const std::string hwdec  = mpvCore->getString("hwdec-current");
+    std::string hwdec        = mpvCore->getString("hwdec-current");
+    const char* activeDec    = wiliwili_active_decoder_name();
+    const char* activeXfer   = wiliwili_active_transfer_mode();
+    if (hwdec.empty() && activeDec && std::string(activeDec) != "software") {
+        hwdec = activeDec;
+    }
     const int64_t decDrops   = mpvCore->getInt("decoder-frame-drop-count");
     const int64_t outDrops   = mpvCore->getInt("frame-drop-count");
     const double avsync      = mpvCore->getDouble("avsync");
@@ -51,14 +57,17 @@ void VideoProfile::update() {
         const int outW = current.outputWidth > 0 ? current.outputWidth : renderW;
         const int outH = current.outputHeight > 0 ? current.outputHeight : renderH;
 #if defined(MPV_SW_RENDER)
-        const std::string transferMode = "SW";
+        std::string transferMode = "SW";
 #elif defined(MPV_NO_FB)
-        const std::string transferMode = "NO_FB";
+        std::string transferMode = "NO_FB";
 #elif defined(USE_GLES3)
-        const std::string transferMode = "GLES3 FBO";
+        std::string transferMode = "GLES3 FBO";
 #else
-        const std::string transferMode = "GL FBO";
+        std::string transferMode = "GL FBO";
 #endif
+        if (activeDec && std::string(activeDec) != "software" && activeXfer && activeXfer[0]) {
+            transferMode = activeXfer;
+        }
         perf.updatePlaybackMetadata(current.sourceQn, decodedW, decodedH, renderW, renderH, outW, outH, current.docked,
                                     hwdec.empty() ? "software" : hwdec, transferMode, avsync, cacheDuration,
                                     cacheRateMBps, decDrops, outDrops);
@@ -73,7 +82,10 @@ void VideoProfile::update() {
         brls::Application::contentHeight));
     labelVideoCodec->setText(mpvCore->getString("video-codec"));
     labelVideoPixel->setText(mpvCore->getString("video-params/pixelformat"));
-    labelVideoHW->setText(fmt::format("{} ({})", hwdec.empty() ? "no" : hwdec, snap.transferMode));
+    const std::string displayXfer =
+        (activeDec && std::string(activeDec) != "software" && activeXfer && activeXfer[0]) ? activeXfer
+                                                                                          : snap.transferMode;
+    labelVideoHW->setText(fmt::format("{} ({})", hwdec.empty() ? "no" : hwdec, displayXfer));
     labelVideoBitrate->setText(std::to_string(mpvCore->getInt("video-bitrate") / 1024) + "kbps");
     if (perf.isEnabled() && snap.ui.count > 0) {
         labelVideoDrop->setText(fmt::format("{} (dec) {} (out) | p50/p95/p99 {:.1f}/{:.1f}/{:.1f}ms miss {}",

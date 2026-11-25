@@ -122,3 +122,14 @@ target_link_libraries(wiliwili_bilibili_api_test PRIVATE cpr::cpr pystring fmt)
 target_compile_definitions(wiliwili_bilibili_api_test PRIVATE
         WILIWILI_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME bilibili_api COMMAND wiliwili_bilibili_api_test)
+
+# Switch 2 VideoDecoder policy, bitstream parsers, and timestamp reordering (#14).
+add_executable(wiliwili_switch2_viddec_test switch2_viddec_test.cpp)
+set_target_properties(wiliwili_switch2_viddec_test PROPERTIES
+        CXX_STANDARD 17
+        CXX_STANDARD_REQUIRED ON)
+target_include_directories(wiliwili_switch2_viddec_test PRIVATE
+        ${PROJECT_SOURCE_DIR}/platform/switch2)
+target_compile_definitions(wiliwili_switch2_viddec_test PRIVATE
+        WILIWILI_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME switch2_viddec COMMAND wiliwili_switch2_viddec_test)

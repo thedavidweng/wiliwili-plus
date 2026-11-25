@@ -370,12 +370,20 @@ void MPVCore::init() {
     }
 
     // hardware decoding
+#if defined(__SWITCH2__)
+    // Switch 2 VideoDecoder runs via platform/switch2 libavcodec wrap into AV_PIX_FMT_NV12;
+    // libmpv receives NV12 frames cleanly while mpv's own hwdec stays "no".
+    wiliwili_set_viddec_enabled(HARDWARE_DEC ? 1 : 0);
+    mpvSetOptionString(mpv, "hwdec", "no");
+    brls::Logger::info("Switch 2 VideoDecoder hardware decode: {}", HARDWARE_DEC ? "viddec" : "disabled (software)");
+#else
     if (HARDWARE_DEC) {
         mpvSetOptionString(mpv, "hwdec", PLAYER_HWDEC_METHOD.c_str());
         brls::Logger::info("MPV hardware decode: {}", PLAYER_HWDEC_METHOD);
     } else {
         mpvSetOptionString(mpv, "hwdec", "no");
     }
+#endif
 
     // Making the loading process faster (Switch 1 drm_nouveau only: on Switch 2's
     // OunceVK Zink stack, opengl-glfinish stalls the main UI thread on vkWaitForFences
@@ -1284,12 +1292,17 @@ void MPVCore::setMirror(bool value) {
 }
 
 void MPVCore::setHwdecCopyMode(bool value) {
+#if defined(__SWITCH2__)
+    // VideoDecoder always outputs CPU-accessible NV12 planes, so video filters apply directly.
+    (void)value;
+#else
     // 如果正在使用硬解，那么将硬解更新为 auto-copy，避免直接硬解因为不经过 cpu 处理导致镜像翻转、滤镜无效
     if (MPVCore::HARDWARE_DEC) {
         std::string hwdec = value ? "auto-copy" : MPVCore::PLAYER_HWDEC_METHOD;
         command_async("set", "hwdec", hwdec);
         brls::Logger::info("MPV hardware decode: {}", hwdec);
     }
+#endif
 }
 
 void MPVCore::setBrightness(int value) {

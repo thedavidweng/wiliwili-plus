@@ -733,7 +733,7 @@ void SettingActivity::onContentAvailable() {
         wiliwili_proxy_is_sensitive(httpProxy.c_str()) ? KEYBOARD_SENSITIVE_INPUT : 0);
 
 /// Hardware decode
-#if defined(PS4) || defined(__SWITCH2__) || (defined(__PSV__) && defined(BOREALIS_USE_OPENGL))
+#if defined(PS4) || (defined(__PSV__) && defined(BOREALIS_USE_OPENGL))
     btnHWDEC->setVisibility(brls::Visibility::GONE);
 #else
     btnHWDEC->init("wiliwili/setting/app/playback/hwdec"_i18n, conf.getBoolOption(SettingItem::PLAYER_HWDEC),

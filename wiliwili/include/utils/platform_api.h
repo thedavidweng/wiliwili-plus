@@ -45,6 +45,13 @@ int wiliwili_proxy_is_sensitive(const char* url);
 void wiliwili_report_display_metrics(int refreshHz, int vrr, int outputW, int outputH, int renderW, int renderH,
                                      int docked);
 
+/* Hardware VideoDecoder gate (#14) and live decoder/transfer telemetry. */
+void wiliwili_set_viddec_enabled(int enabled);
+int wiliwili_viddec_enabled(void);
+void wiliwili_report_viddec_telemetry(const char* decoderName, const char* transferMode);
+const char* wiliwili_active_decoder_name(void);
+const char* wiliwili_active_transfer_mode(void);
+
 #ifdef __cplusplus
 }
 #endif
