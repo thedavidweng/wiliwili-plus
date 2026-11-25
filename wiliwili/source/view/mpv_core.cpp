@@ -1092,7 +1092,8 @@ void MPVCore::eventMainLoop() {
                                 video_progress = (int64_t)playback_time;
                                 mpvCoreEvent.fire(MpvEventEnum::UPDATE_PROGRESS);
 #ifdef __SWITCH2__
-                                if (video_progress == 2 || (video_progress > 2 && video_progress % 10 == 0)) {
+                                if (video_progress == 1 || video_progress == 2 || video_progress == 5 ||
+                                    (video_progress > 5 && video_progress % 10 == 0)) {
                                     auto& perf            = wili::PerfDiagnostics::instance();
                                     const auto current    = perf.snapshot();
                                     const std::string dec = (wiliwili_active_decoder_name() &&

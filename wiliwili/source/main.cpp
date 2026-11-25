@@ -61,8 +61,7 @@ int run(int argc, char* argv[]) {
     // Always capture sanitized frame-interval and decode/render telemetry on
     // Switch 2 so /config/wiliwili-ns2/boot.log explains any playback stutter.
     wili::PerfDiagnostics::instance().setEnabled(true);
-    wili::bootNote("build", fmt::format("track=feat/switch2-viddec ver={} target=Switch2",
-                                        APPVersion::instance().getVersionStr()));
+    wiliwili_boot_note("build", "track=feat/switch2-viddec target=Switch2");
 #endif
 
     // Load cookies and settings

@@ -141,16 +141,15 @@ void prepareH264AnnexB(AVCodecContext* avctx, WrappedVideoSession* sess, std::ve
         outConfig = sess->h264AnnexBConfig;
     }
 
+    // Only wrap packets through h264_mp4toannexb when input is AVCC (avccNalLenSize > 0).
+    // Never replace outConfig with par_out->extradata because FFmpeg leaves par_out->extradata
+    // as raw avcC, whereas viddecDecoderInitialize requires Annex-B SPS/PPS with 00 00 00 01.
+    if (sess->avccNalLenSize == 0) return;
+
     const AVBitStreamFilter* bsf = av_bsf_get_by_name("h264_mp4toannexb");
     if (bsf && av_bsf_alloc(bsf, &sess->h264Bsf) >= 0) {
         if (avcodec_parameters_from_context(sess->h264Bsf->par_in, avctx) >= 0 &&
             av_bsf_init(sess->h264Bsf) >= 0) {
-            if (sess->h264Bsf->par_out && sess->h264Bsf->par_out->extradata &&
-                sess->h264Bsf->par_out->extradata_size > 0) {
-                outConfig.assign(sess->h264Bsf->par_out->extradata,
-                                 sess->h264Bsf->par_out->extradata + sess->h264Bsf->par_out->extradata_size);
-                sess->h264AnnexBConfig = outConfig;
-            }
             return;
         }
         av_bsf_free(&sess->h264Bsf);

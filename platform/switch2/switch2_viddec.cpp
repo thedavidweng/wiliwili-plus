@@ -34,14 +34,35 @@ size_t alignUp(size_t value, size_t alignment) {
     return rem == 0 ? value : (value + (alignment - rem));
 }
 
-std::mutex& gViddecLifecycleMutex() {
-    static std::mutex m;
-    return m;
+bool ensureProcessViddecInitialized(std::string& errorOut) {
+    static std::mutex sInitMutex;
+    static bool sInitialized = false;
+
+    std::lock_guard<std::mutex> lock(sInitMutex);
+    if (sInitialized) return true;
+
+    // viddecInitialize() opens the single GSV1 VideoDecoder creator for this root
+    // session (gsv.h: "Open the creator only once for each root initialization").
+    // Never call viddecExit() per stream: _viddecCleanup tears down creator access
+    // and calls gsvExit(), which disrupts OunceVK's shared GSV1 session mid-run.
+    const Result rc = viddecInitialize();
+    if (R_FAILED(rc)) {
+        errorOut = fmt::format("viddecInitialize failed: 0x{:x}", rc);
+        return false;
+    }
+    sInitialized = true;
+    wiliwili_boot_note("viddec", "viddecInitialize ok (process-wide creator open)");
+    return true;
 }
 
-int& gViddecActiveSessions() {
-    static int count = 0;
-    return count;
+std::string hexPrefix(const std::vector<uint8_t>& bytes, size_t maxBytes = 8) {
+    std::string out;
+    const size_t n = bytes.size() < maxBytes ? bytes.size() : maxBytes;
+    for (size_t i = 0; i < n; ++i) {
+        if (i > 0) out.push_back(' ');
+        out += fmt::format("{:02x}", bytes[i]);
+    }
+    return out.empty() ? std::string("none") : out;
 }
 
 }  // namespace
@@ -71,18 +92,12 @@ bool ViddecHardwareSession::open(const ViddecOpenParams& params, std::string* er
     hasPendingSlot_ = false;
     started_        = false;
 
-    {
-        std::lock_guard<std::mutex> lock(gViddecLifecycleMutex());
-        // OunceVK already opens GSV1 + calls gsvRegisterFrame during video init;
-        // viddecInitialize is reference-guarded in libounce.
-        Result rc = viddecInitialize();
-        if (R_FAILED(rc)) {
-            setErr(fmt::format("viddecInitialize failed: 0x{:x}", rc));
-            return false;
-        }
-        viddecInitHeld_ = true;
-        ++gViddecActiveSessions();
+    std::string initErr;
+    if (!ensureProcessViddecInitialized(initErr)) {
+        setErr(initErr);
+        return false;
     }
+    viddecInitHeld_ = true;
 
     Result rc = gsvOpenSync(&sync_);
     if (R_FAILED(rc)) {
@@ -170,8 +185,9 @@ bool ViddecHardwareSession::open(const ViddecOpenParams& params, std::string* er
     const size_t cfgSize = params.codecConfig.size();
     rc                   = viddecDecoderInitialize(&decoder_, &cfg, workMem_, workSize_, cfgPtr, cfgSize);
     if (R_FAILED(rc)) {
-        setErr(fmt::format("viddecDecoderInitialize failed: 0x{:x} (codec={}, {}x{}, cfg={}B)", rc,
-                           static_cast<int>(cfg.codec), cfg.width, cfg.height, cfgSize));
+        setErr(fmt::format("viddecDecoderInitialize failed: 0x{:x} (codec={}, {}x{}, cfg={}B head=[{}])", rc,
+                           static_cast<int>(cfg.codec), cfg.width, cfg.height, cfgSize,
+                           hexPrefix(params.codecConfig)));
         close();
         return false;
     }
@@ -281,13 +297,7 @@ void ViddecHardwareSession::close() {
         gsvSyncOpened_ = false;
     }
 
-    if (viddecInitHeld_) {
-        std::lock_guard<std::mutex> lock(gViddecLifecycleMutex());
-        int& active = gViddecActiveSessions();
-        if (active > 0) --active;
-        viddecExit();
-        viddecInitHeld_ = false;
-    }
+    viddecInitHeld_ = false;
 
     open_           = false;
     tilingModeName_ = "none";
