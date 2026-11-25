@@ -7,6 +7,8 @@
 #include <borealis/core/logger.hpp>
 #include <borealis/core/time.hpp>
 
+#include "utils/boot_api.h"
+
 namespace wili::switch2 {
 
 namespace {
@@ -52,6 +54,7 @@ bool ViddecHardwareSession::open(const ViddecOpenParams& params, std::string* er
     auto setErr = [&](const std::string& msg) {
         if (errorOut) *errorOut = msg;
         brls::Logger::warning("switch2_viddec: {}", msg);
+        wiliwili_boot_note("viddec", msg.c_str());
     };
 
     if (params.codec == ViddecCodecKind::Unsupported || params.width == 0 || params.height == 0) {
@@ -188,9 +191,11 @@ bool ViddecHardwareSession::open(const ViddecOpenParams& params, std::string* er
     started_ = true;
     open_    = true;
 
-    brls::Logger::info("switch2_viddec: opened {} ({}x{}@{} cfg={}B pool={} tiling={})",
-                       viddecDecoderNameForCodec(params.codec), cfg.width, cfg.height, cfg.frame_rate, cfgSize,
-                       poolCount_, tilingModeName_);
+    const std::string openedMsg = fmt::format(
+        "opened {} ({}x{}@{} cfg={}B pool={} tiling={})", viddecDecoderNameForCodec(params.codec), cfg.width,
+        cfg.height, cfg.frame_rate, cfgSize, poolCount_, tilingModeName_);
+    brls::Logger::info("switch2_viddec: {}", openedMsg);
+    wiliwili_boot_note("viddec", openedMsg.c_str());
     return true;
 }
 

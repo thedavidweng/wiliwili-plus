@@ -13,6 +13,7 @@
 #include "utils/config_helper.hpp"
 #include "utils/number_helper.hpp"
 #include "utils/crash_helper.hpp"
+#include "utils/boot_diagnostics.hpp"
 #include "utils/perf_diagnostics.hpp"
 #include "utils/platform_api.h"
 #include "view/mpv_core.hpp"
@@ -393,6 +394,10 @@ void MPVCore::init() {
     mpvSetOptionString(mpv, "vd-lavc-threads", "4");
     // This should fix random crash, but I don't know why.
     mpvSetOptionString(mpv, "opengl-glfinish", "yes");
+#elif defined(__SWITCH2__)
+    // Avoid GL PBO direct-rendering stalls over Zink and ensure CPU buffers for NV12/YUV upload.
+    mpvSetOptionString(mpv, "vd-lavc-dr", "no");
+    mpvSetOptionString(mpv, "vd-lavc-threads", "4");
 #elif defined(PS4)
     mpvSetOptionString(mpv, "vd-lavc-threads", "6");
 #elif defined(__PSV__)
@@ -526,6 +531,12 @@ void MPVCore::init() {
 #endif
     brls::Logger::info("MPV Version: {}", mpvGetPropertyString(mpv, "mpv-version"));
     brls::Logger::info("FFMPEG Version: {}", mpvGetPropertyString(mpv, "ffmpeg-version"));
+#ifdef __SWITCH2__
+    wili::bootNote("mpv", fmt::format("mpv={} ffmpeg={} cache={}MB low_q={} hwdec_pref={}",
+                                      getString("mpv-version"), getString("ffmpeg-version"),
+                                      MPVCore::INMEMORY_CACHE, MPVCore::LOW_QUALITY ? 1 : 0,
+                                      HARDWARE_DEC ? 1 : 0));
+#endif
     command_async("set", "audio-client-name", APPVersion::getPackageName());
     setVolume(MPVCore::VIDEO_VOLUME);
 
@@ -959,6 +970,14 @@ void MPVCore::eventMainLoop() {
             } break;
             case MPV_EVENT_FILE_LOADED:
                 brls::Logger::info("========> MPV_EVENT_FILE_LOADED");
+#ifdef __SWITCH2__
+                wili::PerfDiagnostics::instance().resetSamples();
+                wili::bootNote("video", fmt::format("loaded fmt={} dec={} pix={} {}x{}@{} cache={}MB",
+                                                    getString("file-format"), getString("video-codec"),
+                                                    getString("video-params/pixelformat"), getInt("video-params/w"),
+                                                    getInt("video-params/h"), getInt("container-fps"),
+                                                    MPVCore::INMEMORY_CACHE));
+#endif
                 // event 8: 文件预加载结束，准备解码
                 mpvCoreEvent.fire(MpvEventEnum::MPV_LOADED);
                 // 发布一次进度更新事件，避免进度条在0秒时没有进度更新
@@ -993,6 +1012,29 @@ void MPVCore::eventMainLoop() {
             case MPV_EVENT_END_FILE: {
                 // event 7: 文件播放结束
                 brls::Logger::info("========> MPV_STOP");
+#ifdef __SWITCH2__
+                {
+                    auto& perf         = wili::PerfDiagnostics::instance();
+                    const auto current = perf.snapshot();
+                    const std::string dec =
+                        (wiliwili_active_decoder_name() && std::string(wiliwili_active_decoder_name()) != "software")
+                            ? wiliwili_active_decoder_name()
+                            : "software";
+                    const std::string xfer =
+                        (dec != "software" && wiliwili_active_transfer_mode()) ? wiliwili_active_transfer_mode()
+                                                                               : "GLES3 FBO";
+                    perf.updatePlaybackMetadata(
+                        current.sourceQn, static_cast<int>(getInt("video-params/w")),
+                        static_cast<int>(getInt("video-params/h")), static_cast<int>(brls::Application::windowWidth),
+                        static_cast<int>(brls::Application::windowHeight),
+                        current.outputWidth > 0 ? current.outputWidth : static_cast<int>(brls::Application::windowWidth),
+                        current.outputHeight > 0 ? current.outputHeight
+                                                 : static_cast<int>(brls::Application::windowHeight),
+                        current.docked, dec, xfer, getDouble("avsync"), getDouble("demuxer-cache-duration"), 0.0,
+                        getInt("decoder-frame-drop-count"), getInt("frame-drop-count"));
+                    wili::bootNote("perf", "stop " + wili::PerfDiagnostics::formatSanitizedSummary(perf.snapshot()));
+                }
+#endif
                 mpvCoreEvent.fire(MpvEventEnum::MPV_STOP);
                 video_stopped = true;
                 auto node     = (mpv_event_end_file *)event->data;
@@ -1049,6 +1091,36 @@ void MPVCore::eventMainLoop() {
                             if (video_progress != (int64_t)playback_time) {
                                 video_progress = (int64_t)playback_time;
                                 mpvCoreEvent.fire(MpvEventEnum::UPDATE_PROGRESS);
+#ifdef __SWITCH2__
+                                if (video_progress == 2 || (video_progress > 2 && video_progress % 10 == 0)) {
+                                    auto& perf            = wili::PerfDiagnostics::instance();
+                                    const auto current    = perf.snapshot();
+                                    const std::string dec = (wiliwili_active_decoder_name() &&
+                                                             std::string(wiliwili_active_decoder_name()) != "software")
+                                                                ? wiliwili_active_decoder_name()
+                                                                : "software";
+                                    const std::string xfer =
+                                        (dec != "software" && wiliwili_active_transfer_mode())
+                                            ? wiliwili_active_transfer_mode()
+                                            : "GLES3 FBO";
+                                    perf.updatePlaybackMetadata(
+                                        current.sourceQn, static_cast<int>(getInt("video-params/w")),
+                                        static_cast<int>(getInt("video-params/h")),
+                                        static_cast<int>(brls::Application::windowWidth),
+                                        static_cast<int>(brls::Application::windowHeight),
+                                        current.outputWidth > 0 ? current.outputWidth
+                                                                : static_cast<int>(brls::Application::windowWidth),
+                                        current.outputHeight > 0 ? current.outputHeight
+                                                                 : static_cast<int>(brls::Application::windowHeight),
+                                        current.docked, dec, xfer, getDouble("avsync"),
+                                        getDouble("demuxer-cache-duration"), 0.0, getInt("decoder-frame-drop-count"),
+                                        getInt("frame-drop-count"));
+                                    wili::bootNote("perf",
+                                                   fmt::format("t={}s codec={} fps={} {}", video_progress,
+                                                               getString("video-codec"), getInt("container-fps"),
+                                                               wili::PerfDiagnostics::formatSanitizedSummary(perf.snapshot())));
+                                }
+#endif
                                 // 判断是否需要暂停播放
                                 if (CLOSE_TIME > 0 && wiliwili::getUnixTime() > CLOSE_TIME) {
                                     CLOSE_TIME = 0;

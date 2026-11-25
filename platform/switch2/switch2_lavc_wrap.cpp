@@ -28,6 +28,7 @@ void __real_avcodec_free_context(AVCodecContext** avctx);
 
 #include "switch2_viddec.hpp"
 #include "switch2_viddec_policy.hpp"
+#include "utils/boot_api.h"
 #include "utils/platform_api.h"
 
 namespace {
@@ -158,7 +159,9 @@ void prepareH264AnnexB(AVCodecContext* avctx, WrappedVideoSession* sess, std::ve
 }
 
 bool activateSoftwareFallback(AVCodecContext* avctx, WrappedVideoSession* sess, const char* reason) {
-    brls::Logger::warning("switch2_viddec: falling back to software decoder ({})", reason ? reason : "unknown");
+    const std::string msg = fmt::format("falling back to software decoder ({})", reason ? reason : "unknown");
+    brls::Logger::warning("switch2_viddec: {}", msg);
+    wiliwili_boot_note("viddec", msg.c_str());
     wiliwili_report_viddec_telemetry("software", "GLES3 FBO");
 
     if (sess->hw) {
@@ -257,8 +260,10 @@ int __wrap_avcodec_open2(AVCodecContext* avctx, const AVCodec* codec, AVDictiona
     if (!decision.useHardware) {
         if (kind == wili::switch2::ViddecCodecKind::H264 || kind == wili::switch2::ViddecCodecKind::Av1 ||
             kind == wili::switch2::ViddecCodecKind::Vp9 || codecId == AV_CODEC_ID_HEVC) {
-            brls::Logger::info("switch2_viddec: routing codec_id={} ({}x{}) to software ({})",
-                               static_cast<int>(codecId), avctx->width, avctx->height, decision.reason);
+            const std::string msg = fmt::format("routing codec_id={} ({}x{}) to software ({})",
+                                                static_cast<int>(codecId), avctx->width, avctx->height, decision.reason);
+            brls::Logger::info("switch2_viddec: {}", msg);
+            wiliwili_boot_note("viddec", msg.c_str());
         }
         wiliwili_report_viddec_telemetry(decision.decoderName, decision.transferMode);
         return __real_avcodec_open2(avctx, codec, options);
@@ -495,9 +500,11 @@ int __wrap_avcodec_close(AVCodecContext* avctx) {
         if (it != map.end()) {
             const bool fellBack = it->second->fallbackToSoftware;
             if (it->second->hw) {
-                brls::Logger::info("switch2_viddec: closed {} (submitted={}, emitted={}, lastCopy={}us)",
-                                   it->second->decoderName, it->second->hw->submittedCount(),
-                                   it->second->hw->emittedCount(), it->second->hw->lastCopyUs());
+                const std::string msg = fmt::format("closed {} (submitted={}, emitted={}, lastCopy={}us)",
+                                                    it->second->decoderName, it->second->hw->submittedCount(),
+                                                    it->second->hw->emittedCount(), it->second->hw->lastCopyUs());
+                brls::Logger::info("switch2_viddec: {}", msg);
+                wiliwili_boot_note("viddec", msg.c_str());
             }
             map.erase(it);
             wiliwili_report_viddec_telemetry("software", "GLES3 FBO");
@@ -521,9 +528,11 @@ void __wrap_avcodec_free_context(AVCodecContext** avctxPtr) {
             if (it != map.end()) {
                 skipRealClose = !it->second->fallbackToSoftware;
                 if (it->second->hw) {
-                    brls::Logger::info("switch2_viddec: freed {} (submitted={}, emitted={}, lastCopy={}us)",
-                                       it->second->decoderName, it->second->hw->submittedCount(),
-                                       it->second->hw->emittedCount(), it->second->hw->lastCopyUs());
+                    const std::string msg = fmt::format("freed {} (submitted={}, emitted={}, lastCopy={}us)",
+                                                        it->second->decoderName, it->second->hw->submittedCount(),
+                                                        it->second->hw->emittedCount(), it->second->hw->lastCopyUs());
+                    brls::Logger::info("switch2_viddec: {}", msg);
+                    wiliwili_boot_note("viddec", msg.c_str());
                 }
                 map.erase(it);
                 wiliwili_report_viddec_telemetry("software", "GLES3 FBO");
