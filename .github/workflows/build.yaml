@@ -337,14 +337,14 @@ jobs:
 
   build-macos:
     needs: [ version ]
-    runs-on: macos-14
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
         include:
-          - { arch: IntelChip, name: IntelChip }
-          - { arch: IntelChip_Old, name: IntelChip_10.11 }
-          - { arch: AppleSilicon, name: AppleSilicon }
-          - { arch: Universal, name: Universal }
+          - { arch: IntelChip, name: IntelChip, runner: macos-15-intel }
+          - { arch: IntelChip_Old, name: IntelChip_10.11, runner: macos-15-intel }
+          - { arch: AppleSilicon, name: AppleSilicon, runner: macos-15 }
+          - { arch: Universal, name: Universal, runner: macos-15 }
       # Don't fail the whole workflow if one architecture fails
       fail-fast: false
     steps:
@@ -462,6 +462,14 @@ jobs:
           cmake -P ${BRLS_GLFW}/CMake/GenerateMappings.cmake  ${BRLS_GLFW}/src/mappings.h.in  ${BRLS_GLFW}/src/mappings.h
           echo "FLATPAK_NAME=${FLATPAK_NAME}"  >> $GITHUB_OUTPUT
           echo ${FLATPAK_NAME}
+
+      - name: Set up writable Flatpak installation
+        if: matrix.arch == 'x86_64'
+        run: |
+          # Updating the SDK baked into the container can fail with EXDEV on overlayfs.
+          export FLATPAK_SYSTEM_DIR="$RUNNER_TEMP/flatpak"
+          flatpak remote-add --system --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          echo "FLATPAK_SYSTEM_DIR=$FLATPAK_SYSTEM_DIR" >> "$GITHUB_ENV"
 
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.7
         with:

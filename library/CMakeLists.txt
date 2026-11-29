@@ -113,6 +113,11 @@ endif ()
 # add borealis
 add_subdirectory(borealis/library)
 
+if (USE_LIBROMFS AND WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    # The bundled span-lite calls std::terminate without including <exception>.
+    target_compile_options(borealis PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include exception>")
+endif ()
+
 if (PLATFORM_SWITCH2)
     # Borealis' SDL video backend asks for a desktop OpenGL 4.3 core context on
     # any __SWITCH__ build, which is not what Switch 2 gets from OunceVK. The
