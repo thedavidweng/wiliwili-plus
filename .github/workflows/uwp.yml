@@ -1,11 +1,10 @@
 name: UWP Build X64
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -34,13 +33,16 @@ jobs:
         shell: pwsh
         working-directory: platform/uwp
         run: |
-          $env:VERSION_BUILD_NUMBER = "${{ github.run_number }}"
+          # The old UWP workflow published build 9 before switching counters.
+          $env:VERSION_BUILD_NUMBER = 9 + [int]$env:GITHUB_RUN_NUMBER
           .\build-ci.ps1
 
       - name: Upload UWP Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: wiliwili-uwp-X64
+          if-no-files-found: error
+          retention-days: 3
           path: |
             platform/uwp/build/AppPackages/wiliwili-uwp/*/*.msixbundle
             platform/uwp/build/AppPackages/wiliwili-uwp/*/*.msix

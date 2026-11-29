@@ -1,0 +1,150 @@
+name: Nightly Release
+
+on:
+  schedule:
+    - cron: '23 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.nightly.outputs.build }}
+      version: ${{ steps.nightly.outputs.version }}
+      tag: ${{ steps.nightly.outputs.tag }}
+    steps:
+      - name: Check whether this commit is already published
+        id: nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="${GITHUB_SHA:0:12}"
+          tag="nightly-$version"
+          published=$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName')
+          if grep -Fxq "$tag" <<< "$published"; then
+            echo "Nightly already published for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "build=true"
+            echo "version=$version"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+
+  packages:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    uses: ./.github/workflows/build.yaml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+
+  uwp:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    uses: ./.github/workflows/uwp.yml
+
+  switch2-nro:
+    name: Switch 2 Release NRO & Audit
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Switch 2 toolchain image
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: scripts/switch2/Dockerfile
+          tags: wiliwili-ns2-toolchain:local
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Configure, build and audit Switch 2 NRO
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src wiliwili-ns2-toolchain:local \
+            sh -c 'cmake --preset switch2-release && cmake --build --preset switch2-release -j"$(nproc)" && sh scripts/switch2/audit-nro.sh build/switch2-release'
+
+      - name: Package Switch 2 artifacts and checksums
+        run: sh scripts/switch2/package-release.sh build/switch2-release dist --audit-passed
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiliwili-NS2
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: [prepare, packages, uwp, switch2-nro]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wiliwili-*
+          path: artifacts
+
+      - name: Prepare downloads and verify checksums
+        run: bash scripts/package-nightly.sh artifacts dist
+
+      - name: Publish prerelease
+        run: |
+          status=$(gh release list --limit 100 --json tagName,isDraft |
+            jq -r --arg tag "$TAG" '.[] | select(.tagName == $tag) | .isDraft')
+          case "$status" in
+            false) exit 0 ;;
+            true) gh release delete "$TAG" --yes ;;
+          esac
+          cat > release-notes.md <<EOF
+          Automated test build of \`$GITHUB_SHA\`.
+
+          - **Switch 2** — use \`wiliwili-NS2-sd.zip\` for SD card installation. CI verifies the NRO and its checksum. Console acceptance gates remain separate.
+          - **Xbox / Windows UWP (x64)** — extract \`wiliwili-uwp-X64.zip\` for sideloading. The ZIP includes the app package and any certificate and dependencies produced by MSBuild.
+          - **Other platforms** — choose the package for your OS, architecture and renderer.
+          - See \`SHA256SUMS\` for checksums and [Actions run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for build logs.
+          EOF
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "wiliwili-plus nightly ${GITHUB_SHA:0:12}" --notes-file release-notes.md
+
+      - name: Keep the three most recent automated nightlies
+        run: |
+          old_tags=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --slurp | jq -r '
+            add
+            | map(select(.prerelease and (.draft | not) and (.immutable | not)
+                and .author.login == "github-actions[bot]"
+                and (.tag_name | test("^nightly-[0-9a-f]{12}$"))))
+            | sort_by(.published_at) | reverse | .[3:][] | .tag_name
+          ')
+          if [[ -n "$old_tags" ]]; then
+            while IFS= read -r old_tag; do
+              gh release delete "$old_tag" --yes --cleanup-tag
+            done <<< "$old_tags"
+          fi

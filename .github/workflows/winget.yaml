@@ -6,6 +6,9 @@ on:
 
 jobs:
   publish:
+    if: >-
+      !github.event.release.prerelease &&
+      contains(join(github.event.release.assets.*.name, ' '), 'wiliwili-Windows-')
     runs-on: windows-latest
     steps:
       - uses: vedantmgoyal9/winget-releaser@main

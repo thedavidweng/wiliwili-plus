@@ -9,11 +9,12 @@
   - **丝滑滚动弹幕**：12 帧 VSync 相位锁定帧时钟（`DanmakuMotionClock`）、亚像素 NanoVG 平移（消除 Fontstash 整像素量化抖动）、非阻塞 `mpvRenderContextRender` 与单调弹幕裁剪修复。
   - **多 CDN 并发 Range 加速**（默认关闭，设置 → 播放 → **多 CDN 并发加速**）：基于本地 `127.0.0.1` 流式 Range 代理与 `curl_multi` 滑动窗口调度，按视频独立测量各节点 TTFB/吞吐、异节点竞速救援、字节级重叠校验与 307 自动回退，支持「自动 / 优先大陆镜像 / 优先海外镜像」偏好。
 - **Nintendo Switch 2 (`wiliwili-NS2.nro`)**：
-  - **安装**：从[本仓库 Releases](https://github.com/thedavidweng/wiliwili-plus/releases) 或 [Actions (`Switch 2 CI & Host Tests`)](https://github.com/thedavidweng/wiliwili-plus/actions/workflows/switch2.yml) 下载压缩包解压至内存卡根目录（`/switch/wiliwili-ns2/wiliwili-NS2.nro` 或 `/switch/wiliwili-NS2.nro`），在 [kaiHEN](https://github.com/ouncebrew/kaihen) 中启动。配置与 `boot.log` 独立保存在 `/config/wiliwili-ns2/`。
+  - **安装**：从[本仓库 Releases](https://github.com/thedavidweng/wiliwili-plus/releases) 下载 Switch 2 压缩包并解压至内存卡根目录（`/switch/wiliwili-ns2/wiliwili-NS2.nro` 或 `/switch/wiliwili-NS2.nro`），在 [kaiHEN](https://github.com/ouncebrew/kaihen) 中启动。配置与 `boot.log` 独立保存在 `/config/wiliwili-ns2/`。
   - **适配**：OunceVK（OpenGL ES 3.1）渲染与 FFmpeg 7.1 / mpv 0.36.0 软解基线（`VideoDecoder` 硬解与 Stage 3 Vulkan 评估分见 [`docs/switch2-status.md`](docs/switch2-status.md) 与 [`docs/switch2-vulkan-evaluation.md`](docs/switch2-vulkan-evaluation.md)）；支持手柄、触屏、左右 Joy-Con 2 鼠标模式、系统中文输入法（`swkbd`）及系统共享 CJK 字库；支持 1080p 掌机、底座分辨率/高刷切换、空闲降帧与睡眠唤醒恢复；移除遥测（`NO_GA`）。
   - **构建与许可**：后端位于 `platform/switch2/`，编译说明见 [`docs/building.md`](docs/building.md)（`scripts/switch2/build.sh`），版本锁定见 [`UPSTREAM.json`](UPSTREAM.json)，GPL-3.0 对应源码与第三方声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - **Xbox / Windows UWP (`platform/uwp/`)**：
-  - **构建与产物**：由 [`platform/uwp/`](platform/uwp/) 基于同源 `wiliwili/` 核心源码 + D3D11 / WinRT 适配构建，CI 产物见 [Actions (`UWP Build X64`)](https://github.com/thedavidweng/wiliwili-plus/actions/workflows/uwp.yml) 与 [Releases](https://github.com/thedavidweng/wiliwili-plus/releases)。
+  - **构建与下载**：由 [`platform/uwp/`](platform/uwp/) 基于同源 `wiliwili/` 核心源码和 D3D11 / WinRT 适配构建。在 [Releases](https://github.com/thedavidweng/wiliwili-plus/releases) 的 nightly 预发行版里下载 `wiliwili-uwp-X64.zip`，解压后可找到 MSIX 安装包及构建生成的证书和依赖。
+- **Nightly 测试版**：每天从 `main` 构建一次。已发布的提交会跳过。去 [Releases](https://github.com/thedavidweng/wiliwili-plus/releases) 找标题为 `wiliwili-plus nightly` 的预发行版，下载对应平台的安装包，或用 `SHA256SUMS` 校验下载。
 - **问题反馈**：增强版与 Switch 2 / UWP 相关问题请提交至[本仓库 Issues](https://github.com/thedavidweng/wiliwili-plus/issues)，请勿向上游 `xfangfang/wiliwili` 反馈。
 
 以下为原版 README：

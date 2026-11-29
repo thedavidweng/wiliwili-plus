@@ -4,6 +4,22 @@
 below is a preset, and every preset uses Ninja. Build directories live in
 `build/`, which git ignores.
 
+## CI and nightly downloads
+
+Pull requests and pushes covered by `switch2.yml` run the desktop build,
+host tests, and repository audit. Superseded runs on the same ref are canceled.
+
+The Nightly Release workflow runs daily at 10:23 UTC. You can also run it
+manually from `main` in Actions. It skips commits with a published nightly.
+Windows desktop, Windows/Xbox UWP, macOS, Linux Flatpak, Switch, Switch 2,
+PS4 and PS Vita build in parallel. GitHub publishes a prerelease after every
+package is available and the checksums are verified.
+
+Download from the [repository's Releases](https://github.com/thedavidweng/wiliwili-plus/releases).
+The workflow retains three automated nightly releases and keeps intermediate
+Actions artifacts for three days. Switch 2 nightlies are test builds. Stable
+Switch 2 releases still require the [real-console acceptance gates](switch2-status.md#pending-real-console-acceptance-gates).
+
 ## Host (desktop)
 
 ```sh

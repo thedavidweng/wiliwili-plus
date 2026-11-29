@@ -1,123 +1,17 @@
-name: Build wiliwili
+name: Build wiliwili Packages
 
 on:
-  push:
-  pull_request:
-  workflow_dispatch:
+  workflow_call:
     inputs:
-      ssh_darwin:
-        description: 'SSH connection to Darwin'
-        required: false
-        default: 'false'
-      ssh_ubuntu:
-        description: 'SSH connection to Ubuntu'
-        required: false
-        default: 'false'
-      universal_macos:
-        description: 'build macos (universal)'
-        required: false
-        default: 'false'
-      release:
-        description: 'Push a new release'
-        required: false
-        default: 'false'
       version:
-        description: 'Version'
-        required: false
-        default: '0.0.0'
-      disable_unity_build:
-        description: 'Disable unity build'
-        required: false
-        default: 'false'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
 jobs:
-  version:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.info.outputs.version }}
-      standard_version: ${{ steps.info.outputs.standard_version }}
-      DIST_EXE: ${{ steps.info.outputs.DIST_EXE }}
-      DIST_UWP: ${{ steps.info.outputs.DIST_UWP }}
-      DIST_NRO: ${{ steps.info.outputs.DIST_NRO }}
-      DIST_PS4: ${{ steps.info.outputs.DIST_PS4 }}
-      DIST_DMG_PREFIX: ${{ steps.info.outputs.DIST_DMG_PREFIX }}
-      DIST_INTEL_DMG: ${{ steps.info.outputs.DIST_INTEL_DMG }}
-      DIST_INTEL_OLD_DMG: ${{ steps.info.outputs.DIST_INTEL_OLD_DMG }}
-      DIST_ARM_DMG: ${{ steps.info.outputs.DIST_ARM_DMG }}
-      DIST_UNIVERSAL_DMG: ${{ steps.info.outputs.DIST_UNIVERSAL_DMG }}
-      DIST_FLATPAK_X86_64: ${{ steps.info.outputs.DIST_FLATPAK_X86_64 }}
-      DIST_FLATPAK_AARCH64_GL: ${{ steps.info.outputs.DIST_FLATPAK_AARCH64_GL }}
-      DIST_FLATPAK_AARCH64_GLES2: ${{ steps.info.outputs.DIST_FLATPAK_AARCH64_GLES2 }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Debug version
-        run: |
-          export VERSION=`git rev-parse --short HEAD`
-          echo "VERSION=${VERSION}" >> $GITHUB_ENV
-
-      - name: Release version
-        if: github.event.inputs.release == 'true' && github.event.inputs.release != 'false' && !cancelled()
-        run: |
-          export VERSION="${{ github.event.inputs.version }}"
-          echo "VERSION=${VERSION}" >> $GITHUB_ENV
-
-      - name: Version
-        id: info
-        env:
-          VERSION: ${{ env.VERSION }}
-        run: |
-          echo "version=${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_EXE=wiliwili-Windows-${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_UWP=wiliwili-windows-x64-uwp-${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_NRO=wiliwili-NintendoSwitch-${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_PS4=wiliwili-PS4-${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_DMG_PREFIX=wiliwili-macOS" >> $GITHUB_OUTPUT
-          echo "DIST_INTEL_DMG=wiliwili-macOS-IntelChip-${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_INTEL_OLD_DMG=wiliwili-macOS-IntelChip_10.11-${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_ARM_DMG=wiliwili-macOS-AppleSilicon-${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_UNIVERSAL_DMG=wiliwili-macOS-Universal-${VERSION}" >> $GITHUB_OUTPUT
-          echo "DIST_FLATPAK_X86_64=wiliwili-Linux-${VERSION}-x86_64" >> $GITHUB_OUTPUT
-          echo "DIST_FLATPAK_AARCH64_GL=wiliwili-Linux-${VERSION}-gl-aarch64" >> $GITHUB_OUTPUT
-          echo "DIST_FLATPAK_AARCH64_GLES2=wiliwili-Linux-${VERSION}-gles2-aarch64" >> $GITHUB_OUTPUT
-          echo $VERSION
-          echo "${{  github.event.inputs.version }}"
-
-
-  release:
-    needs: [ build-win, build-switch, build-macos, build-flatpak, version ]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v8
-
-      - name: Package exe
-        if: github.event.inputs.release == 'true' && !cancelled()
-        run: |
-          tree
-          zip -r -9 ${{ needs.version.outputs.DIST_EXE }}-x86_64.zip ${{ needs.version.outputs.DIST_EXE }}-d3d-x86_64
-          zip -r -9 ${{ needs.version.outputs.DIST_EXE }}-x86.zip ${{ needs.version.outputs.DIST_EXE }}-d3d-x86
-
-      - name: Upload Release
-        if: github.event.inputs.release == 'true' && !cancelled()
-        uses: ncipollo/release-action@v1
-        with:
-          name: wiliwili ${{  github.event.inputs.version }}
-          tag: ${{  github.event.inputs.version }}
-          omitBodyDuringUpdate: true
-          body: This release is built by github-action.
-          token: ${{ secrets.GITHUB_TOKEN }}
-          allowUpdates: true
-          artifacts: >
-            ${{ needs.version.outputs.DIST_EXE }}-x86_64.zip
-            ${{ needs.version.outputs.DIST_EXE }}-x86.zip
-            ${{ needs.version.outputs.DIST_NRO }}/${{ needs.version.outputs.DIST_NRO }}.tar.gz
-            ${{ needs.version.outputs.DIST_INTEL_DMG }}/${{ needs.version.outputs.DIST_INTEL_DMG }}.dmg
-            ${{ needs.version.outputs.DIST_ARM_DMG }}/${{ needs.version.outputs.DIST_ARM_DMG }}.dmg
-            ${{ needs.version.outputs.DIST_UNIVERSAL_DMG }}/${{ needs.version.outputs.DIST_UNIVERSAL_DMG }}.dmg
-            ${{ needs.version.outputs.DIST_FLATPAK_X86_64 }}/${{ needs.version.outputs.DIST_FLATPAK_X86_64 }}.flatpak
-
   build-win:
-    needs: [ version ]
     strategy:
       fail-fast: false
       matrix:
@@ -216,7 +110,7 @@ jobs:
             -DWIN32_TERMINAL=OFF \
             -DUSE_SYSTEM_CURL=ON \
             -DUSE_LIBROMFS=ON \
-            -DBRLS_UNITY_BUILD=${{ github.event.inputs.disable_unity_build == 'true' && 'OFF' || 'ON' }} \
+            -DBRLS_UNITY_BUILD=ON \
             -DCMAKE_UNITY_BUILD_BATCH_SIZE=20 \
             -DZLIB_USE_STATIC_LIBS=ON \
             -DMPV_BUNDLE_DLL=${MINGW_PREFIX}/bin/libmpv-2.dll \
@@ -227,58 +121,22 @@ jobs:
       - name: Upload dist
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ needs.version.outputs.DIST_EXE }}-${{ matrix.driver }}-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 3
+          name: wiliwili-Windows-${{ inputs.version }}-${{ matrix.driver }}-${{ matrix.arch }}
           path: |
             build/wiliwili.exe
             build/wiliwili.pdb
             build/README.md
 
-#  build-win-uwp:
-#    needs: [ version ]
-#    runs-on: windows-2022
-#    steps:
-#      - name: Install NSIS
-#        shell: powershell
-#        run: |
-#          Invoke-Expression (Invoke-Webrequest 'https://xmake.io/psget.text' -UseBasicParsing).Content
-#      - uses: actions/checkout@v6
-#        with:
-#          submodules: recursive
-#          fetch-depth: 0
-#      - name: Cache xmake packages
-#        uses: actions/cache@v4
-#        with:
-#          key: ${{ runner.os }}-xmake
-#          path: |
-#            ${{ runner.temp }}/.xmake/packages
-#      - name: build
-#        shell: powershell
-#        env:
-#          VERSION: ${{ needs.version.outputs.VERSION }}
-#        run: |
-#          $env:path+=";$env:USERPROFILE\xmake"
-#          $env:XMAKE_GLOBALDIR="${{ runner.temp }}"
-#          xmake f -c -y -v --sw=y --winrt=y --window=sdl --driver=d3d11
-#          xmake b -y -v wiliwili
-#          cp winrt/key.pfx build/
-#          cp winrt/docs/key.pdf build/key.pdf
-#      - uses: actions/upload-artifact@v6
-#        with:
-#          name: ${{ needs.version.outputs.DIST_UWP }}
-#          path: |
-#            build/wiliwili.msix
-#            build/key.pfx
-#            build/key.pdf
-
   build-switch:
-    needs: [ version ]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - { driver: opengl }
-          - { driver: deko3d, shuffix: "_deko3d" }
+          - { driver: deko3d, suffix: "_deko3d" }
         driver: [opengl, deko3d]
     steps:
       - name: Checkout
@@ -287,23 +145,19 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Disable unity build
-        if: ${{ github.event.inputs.disable_unity_build == 'true' }}
-        run: |
-          sed -i 's/BRLS_UNITY_BUILD=ON/BRLS_UNITY_BUILD=OFF/' scripts/build_switch${{ matrix.shuffix }}.sh
-
       - name: Build Nro
         run: |
-          docker run --rm -v $(pwd):/data devkitpro/devkita64:20251117 bash -c "/data/scripts/build_switch${{ matrix.shuffix }}.sh"
+          docker run --rm -v "$PWD:/data" devkitpro/devkita64:20251117 bash -c "/data/scripts/build_switch${{ matrix.suffix }}.sh"
 
       - name: Upload dist
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ needs.version.outputs.DIST_NRO }}-${{ matrix.driver }}
+          if-no-files-found: error
+          retention-days: 3
+          name: wiliwili-NintendoSwitch-${{ inputs.version }}-${{ matrix.driver }}
           path: "cmake-build-switch/wiliwili.nro"
 
   build-ps4:
-    needs: [ version ]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -314,37 +168,33 @@ jobs:
 
       - name: Build
         run: |
-          docker run --rm -v $(pwd):/src/ xfangfang/wiliwili_ps4_builder:latest \
+          docker run --rm -v "$PWD:/src/" xfangfang/wiliwili_ps4_builder:latest \
             "git config --global --add safe.directory /src &&
              cmake -B cmake-build-ps4 -DPLATFORM_PS4=ON \
                 -DCMAKE_BUILD_TYPE=Release \
                 -DMPV_NO_FB=ON \
-                -DBRLS_UNITY_BUILD=${{ github.event.inputs.disable_unity_build == 'true' && 'OFF' || 'ON' }} \
+                -DBRLS_UNITY_BUILD=ON \
                 -DCMAKE_UNITY_BUILD_BATCH_SIZE=16 && \
                 make -C cmake-build-ps4 -j$(nproc)"
 
       - name: Upload dist
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ needs.version.outputs.DIST_PS4 }}
+          if-no-files-found: error
+          retention-days: 3
+          name: wiliwili-PS4-${{ inputs.version }}
           path: "cmake-build-ps4/*.pkg"
 
-      - name: Upload oelf
-        uses: actions/upload-artifact@v6
-        with:
-          name: ps4_dev_oelf
-          path: "cmake-build-ps4/*.oelf"
-
   build-macos:
-    needs: [ version ]
     runs-on: ${{ matrix.runner }}
+    env:
+      DMG: wiliwili-macOS-${{ matrix.name }}-${{ inputs.version }}
     strategy:
       matrix:
         include:
           - { arch: IntelChip, name: IntelChip, runner: macos-15-intel }
           - { arch: IntelChip_Old, name: IntelChip_10.11, runner: macos-15-intel }
           - { arch: AppleSilicon, name: AppleSilicon, runner: macos-15 }
-          - { arch: Universal, name: Universal, runner: macos-15 }
       # Don't fail the whole workflow if one architecture fails
       fail-fast: false
     steps:
@@ -355,45 +205,25 @@ jobs:
           fetch-depth: 0
 
       - name: install deps
-        if: matrix.arch != 'Universal' || ( matrix.arch == 'Universal' && github.event.inputs.universal_macos == 'true')
         run: brew install create-dmg dylibbundler
 
-      - name: SSH connection to Actions
-        uses: P3TERX/ssh2actions@v1.0.0
-        if: (github.event.inputs.ssh_darwin == 'true' && github.event.inputs.ssh_darwin  != 'false') || contains(github.event.action, 'ssh_darwin')
-        env:
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-
       - name: Update gamepad mappings
-        if: matrix.arch != 'Universal' || ( matrix.arch == 'Universal' && github.event.inputs.universal_macos == 'true')
-        id: gamepad
         run: |
           BRLS_GLFW="library/borealis/library/lib/extern/glfw"
-          cmake -P ${BRLS_GLFW}/CMake/GenerateMappings.cmake  ${BRLS_GLFW}/src/mappings.h.in  ${BRLS_GLFW}/src/mappings.h
+          cmake -P "$BRLS_GLFW/CMake/GenerateMappings.cmake" "$BRLS_GLFW/src/mappings.h.in" "$BRLS_GLFW/src/mappings.h"
 
       - name: Build
-        if: matrix.arch != 'Universal' || ( matrix.arch == 'Universal' && github.event.inputs.universal_macos == 'true')
-        id: compile
         run: |
           cmake -B build \
             -DPLATFORM_DESKTOP=ON \
             -DCMAKE_BUILD_TYPE=Release \
             -DMAC_${{ matrix.arch }}=ON \
             -DMAC_DOWNLOAD_DYLIB=ON \
-            -DBRLS_UNITY_BUILD=${{ github.event.inputs.disable_unity_build == 'true' && 'OFF' || 'ON' }} \
+            -DBRLS_UNITY_BUILD=ON \
             -DCMAKE_UNITY_BUILD_BATCH_SIZE=16
-          make -C build wiliwili.app -j$(sysctl -n hw.ncpu)
-
-      - name: Name
-        if: matrix.arch != 'Universal' || ( matrix.arch == 'Universal' && github.event.inputs.universal_macos == 'true')
-        id: name
-        run: |
-          echo "DMG=${{ needs.version.outputs.DIST_DMG_PREFIX }}-${{ matrix.name }}-${{ needs.version.outputs.version }}"  >> $GITHUB_OUTPUT
+          make -C build wiliwili.app -j"$(sysctl -n hw.ncpu)"
 
       - name: Bundle
-        if: matrix.arch != 'Universal' || ( matrix.arch == 'Universal' && github.event.inputs.universal_macos == 'true')
-        id: bundle
         run: |
           mkdir -p dist
           mv build/wiliwili.app dist/
@@ -402,17 +232,17 @@ jobs:
             --icon-size 100 --icon "wiliwili.app" 200 190 \
             --icon "readme.txt" 400 100 --hide-extension "wiliwili.app" \
             --app-drop-link 600 185  --volicon ./scripts/mac/dmg.icns \
-            --volname "wiliwili (${{ needs.version.outputs.version }})" ${{ steps.name.outputs.DMG }}.dmg "dist/"
+            --volname "wiliwili (${{ inputs.version }})" "${DMG}.dmg" "dist/"
 
       - name: Upload dist
-        if: matrix.arch != 'Universal' || ( matrix.arch == 'Universal' && github.event.inputs.universal_macos == 'true')
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ steps.name.outputs.DMG }}
-          path: "${{ steps.name.outputs.DMG }}.dmg"
+          if-no-files-found: error
+          retention-days: 3
+          name: ${{ env.DMG }}
+          path: "${{ env.DMG }}.dmg"
 
   build-flatpak:
-    needs: [ version ]
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
       options: --privileged
@@ -429,7 +259,7 @@ jobs:
       fail-fast: false
     runs-on: ${{ matrix.runner }}
     env:
-      FLATPAK_NAME: wiliwili-Linux-${{ needs.version.outputs.version }}.flatpak
+      FLATPAK_NAME: wiliwili-Linux-${{ inputs.version }}-${{ matrix.arch }}-${{ matrix.driver }}.flatpak
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -442,23 +272,10 @@ jobs:
         run: |
           sed -i 's/USE_GLES2=OFF/USE_GLES2=ON/' .flatpak-manifest.yml
 
-      - name: Disable unity build
-        if: github.event.inputs.disable_unity_build == 'true'
-        run: |
-          sed -i 's/BRLS_UNITY_BUILD=ON/BRLS_UNITY_BUILD=OFF/' .flatpak-manifest.yml
-
-      - name: Rename package
-        if: matrix.arch == 'aarch64'
-        run: |
-          echo "FLATPAK_NAME=wiliwili-Linux-${{ needs.version.outputs.version }}-${{ matrix.driver }}.flatpak"  >> $GITHUB_ENV
-
       - name: Install deps
-        id: dep
         run: |
-          BRLS_GLFW="library/borealis/library/lib/extern/glfw/"
-          cmake -P ${BRLS_GLFW}/CMake/GenerateMappings.cmake  ${BRLS_GLFW}/src/mappings.h.in  ${BRLS_GLFW}/src/mappings.h
-          echo "FLATPAK_NAME=${FLATPAK_NAME}"  >> $GITHUB_OUTPUT
-          echo ${FLATPAK_NAME}
+          BRLS_GLFW=library/borealis/library/lib/extern/glfw
+          cmake -P "$BRLS_GLFW/CMake/GenerateMappings.cmake" "$BRLS_GLFW/src/mappings.h.in" "$BRLS_GLFW/src/mappings.h"
 
       - name: Set up writable Flatpak installation
         if: matrix.arch == 'x86_64'
@@ -470,7 +287,7 @@ jobs:
 
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.7
         with:
-          bundle: ${{ steps.dep.outputs.FLATPAK_NAME }}
+          bundle: ${{ env.FLATPAK_NAME }}
           manifest-path: .flatpak-manifest.yml
           cache-key: flatpak-builder-${{ matrix.driver }}-${{ hashFiles('.flatpak-manifest.yml') }}
           verbose: true
@@ -479,12 +296,12 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: wiliwili-Linux-${{ needs.version.outputs.version }}-${{ matrix.arch }}-${{ matrix.driver }}
-          path: ${{ steps.dep.outputs.FLATPAK_NAME }}
           if-no-files-found: error
+          retention-days: 3
+          name: wiliwili-Linux-${{ inputs.version }}-${{ matrix.arch }}-${{ matrix.driver }}
+          path: ${{ env.FLATPAK_NAME }}
 
   build-vita:
-    needs: [ version ]
     name: build-psv
     runs-on: ubuntu-latest
     strategy:
@@ -503,27 +320,16 @@ jobs:
 
       - name: Build wiliwili
         run: |
-          docker run --rm -v $(pwd):/src/ xfangfang/wiliwili_psv_builder:${{ matrix.docker }} \
+          docker run --rm -v "$PWD:/src/" xfangfang/wiliwili_psv_builder:${{ matrix.docker }} \
             "cmake -B build -G Ninja -DPLATFORM_PSV=ON -DUSE_SYSTEM_CURL=ON -DCMAKE_UNITY_BUILD_BATCH_SIZE=16 \
-               -DBRLS_UNITY_BUILD=${{ github.event.inputs.disable_unity_build == 'true' && 'OFF' || 'ON' }} \
+               -DBRLS_UNITY_BUILD=ON \
                -DCMAKE_BUILD_TYPE=Release -DSIMPLE_HIGHLIGHT=ON ${{ matrix.cmake }} && \
-             cmake --build build && \
-             mv build/wiliwili.self build/eboot.bin"
+             cmake --build build"
 
       - name: Upload vpk
         uses: actions/upload-artifact@v6
         with:
-          name: wiliwili-PSVita-${{ needs.version.outputs.VERSION }}-${{ matrix.driver }}
+          if-no-files-found: error
+          retention-days: 3
+          name: wiliwili-PSVita-${{ inputs.version }}-${{ matrix.driver }}
           path: build/wiliwili.vpk
-
-      - name: Upload eboot
-        uses: actions/upload-artifact@v6
-        with:
-          name: psv_dev_eboot_${{ matrix.driver }}.bin
-          path: build/eboot.bin
-
-      - name: Upload elf
-        uses: actions/upload-artifact@v6
-        with:
-          name: psv_dev_elf_${{ matrix.driver }}
-          path: build/wiliwili
