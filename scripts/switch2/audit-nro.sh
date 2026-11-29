@@ -9,9 +9,9 @@
 set -u
 
 build_dir="${1:-build/switch2-release}"
-elf="$build_dir/wiliwili-NS2.elf"
-nro="$build_dir/wiliwili-NS2.nro"
-nacp="$build_dir/wiliwili-NS2.nacp"
+elf="$build_dir/wiliwili-plus.elf"
+nro="$build_dir/wiliwili-plus.nro"
+nacp="$build_dir/wiliwili-plus.nacp"
 map="$build_dir/wiliwili.map"
 romfs="$build_dir/resources"
 
@@ -64,8 +64,8 @@ else
 fi
 
 nacp_title="$(dd if="$nacp" bs=1 count=32 2>/dev/null | tr -d '\000')"
-if [ "$nacp_title" = "wiliwili-NS2" ]; then
-    ok "NACP title is wiliwili-NS2"
+if [ "$nacp_title" = "wiliwili-plus" ]; then
+    ok "NACP title is wiliwili-plus"
 else
     fail "NACP title is '$nacp_title'"
 fi

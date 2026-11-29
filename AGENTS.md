@@ -190,7 +190,7 @@ Default hardware decode: Switch and PSV-GXM (`BOREALIS_USE_GXM`) → `"auto"`, P
 | Platform | Path |
 |---|---|
 | Nintendo Switch | `/config/wiliwili/` |
-| Nintendo Switch 2 | `/config/wiliwili-ns2/` (settings and `boot.log`; Switch 1's directory is never touched) |
+| Nintendo Switch 2 | `/config/wiliwili-plus/` (settings and `boot.log`; Switch 1's directory is never touched) |
 | PS4 | `/data/wiliwili/` |
 | PSVita | `ux0:/data/wiliwili/` |
 | macOS (release) | `~/Library/Application Support/wiliwili/` |
@@ -231,7 +231,7 @@ cmake --build build/install -j$(nproc) && sudo cmake --install build/install
 ```sh
 scripts/switch2/build.sh image        # devkita64 + [ounce] libounce/OunceVK/libkaihen + FFmpeg 7.1/mpv 0.36.0
 scripts/switch2/build.sh configure    # cmake --preset switch2-release
-scripts/switch2/build.sh build        # wiliwili-NS2.nro + unstripped wiliwili-NS2.elf
+scripts/switch2/build.sh build        # wiliwili-plus.nro + unstripped wiliwili-plus.elf
 scripts/switch2/build.sh audit        # NRO, RomFS and linker map checks
 ```
 The image and every package in it is pinned in `UPSTREAM.json`;
@@ -241,7 +241,7 @@ Switch 1 toolchain branch. `build` picks `-j 1` when the container has less than
 in this repository (`platform/switch2/`) replace Borealis' SDL video, Switch
 platform, input, keyboard and font backends and its `userAppInit` entry point, so
 `library/borealis` stays at its pinned commit. Settings and
-`boot.log` live in `/config/wiliwili-ns2/`, never in Switch 1's
+`boot.log` live in `/config/wiliwili-plus/`, never in Switch 1's
 `/config/wiliwili/`.
 
 ### Nintendo Switch (Docker, recommended)

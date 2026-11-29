@@ -2,7 +2,7 @@
 // Run by ctest as the boot_diagnostics case.
 //
 // The expected values are the device visible contracts of issue #3: Switch 2
-// keeps its settings in /config/wiliwili-ns2, sends no telemetry, and a driver
+// keeps its settings in /config/wiliwili-plus, sends no telemetry, and a driver
 // string can never break the one-line-per-note format of boot.log.
 
 #include <string>
@@ -22,7 +22,7 @@ std::string read_source(const std::string& relative) { return test_check::readSo
 void check_config_namespaces() {
     // Switch 2 must never share a directory with Switch 1: a Switch 1 install
     // on the same SD card stays untouched.
-    CHECK_EQ(wili::configDirForPlatform("switch2"), "/config/wiliwili-ns2");
+    CHECK_EQ(wili::configDirForPlatform("switch2"), "/config/wiliwili-plus");
     CHECK_EQ(wili::configDirForPlatform("switch"), "/config/wiliwili");
     CHECK_EQ(wili::configDirForPlatform("psv"), "ux0:/data/wiliwili");
     CHECK_EQ(wili::configDirForPlatform("ps4"), "/data/wiliwili");
@@ -35,7 +35,7 @@ void check_config_namespaces() {
     CHECK(wili::configDirForPlatform(nullptr).empty());
 
     // boot.log lives next to the settings, in the same isolated directory.
-    CHECK_EQ(wili::bootLogPath("switch2"), "/config/wiliwili-ns2/boot.log");
+    CHECK_EQ(wili::bootLogPath("switch2"), "/config/wiliwili-plus/boot.log");
     CHECK_EQ(wili::bootLogPath("switch"), "/config/wiliwili/boot.log");
     CHECK(wili::bootLogPath("desktop").empty());
 }

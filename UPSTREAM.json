@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "description": "Resolved upstream and reference revisions, toolchain pins and container digests wiliwili-NS2 builds against. Every pin is exact; nothing floats.",
+  "description": "Resolved upstream and reference revisions, toolchain pins and container digests wiliwili-plus builds against. Every pin is exact; nothing floats.",
   "upstream": {
     "repository": "https://github.com/xfangfang/wiliwili",
     "branch": "yoga",

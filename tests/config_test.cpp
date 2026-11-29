@@ -257,7 +257,7 @@ void check_presets() {
         // The preset builds the NRO, and the ELF with the debug symbols is a
         // by-product of it.
         const json targets = at(switch2_build, "targets");
-        CHECK(targets.is_array() && targets.size() == 1 && targets[0] == "wiliwili-NS2.nro");
+        CHECK(targets.is_array() && targets.size() == 1 && targets[0] == "wiliwili-plus.nro");
     }
     const json test_preset = find_named(at(presets, "testPresets"), "desktop-release");
     if (test_preset.is_null()) {
@@ -276,7 +276,7 @@ void check_switch2_wiring() {
     // The NRO and the ELF are named for the port, the NACP credits the NS2
     // port maintainer and contributors, and the RomFS is staged from both
     // resource trees.
-    CHECK(cmake.find("wiliwili-NS2") != std::string::npos);
+    CHECK(cmake.find("wiliwili-plus") != std::string::npos);
     CHECK(cmake.find("thedavidweng (NS2), xfangfang and contributors") != std::string::npos);
     CHECK(cmake.find("platform/switch2/switch2_wrapper.c") != std::string::npos);
     CHECK(cmake.find("${BOREALIS_DIR}/resources ${APP_ROMFS_DIR}") != std::string::npos);

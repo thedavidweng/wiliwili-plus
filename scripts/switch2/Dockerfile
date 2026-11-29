@@ -1,4 +1,4 @@
-# Switch 2 build container for wiliwili-NS2.
+# Switch 2 build container for wiliwili-plus.
 #
 # devkitA64 from devkitPro, the official [ounce] devkit (libounce, OunceVK,
 # libkaihen) from https://pkg.ouncebrew.org, and the FFmpeg 7.1 / dav1d /

@@ -88,7 +88,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: wiliwili-NS2
+          name: wiliwili-plus
           path: dist/
           if-no-files-found: error
           retention-days: 3
@@ -126,7 +126,7 @@ jobs:
           cat > release-notes.md <<EOF
           Automated test build of \`$GITHUB_SHA\`.
 
-          - **Switch 2** — use \`wiliwili-NS2-sd.zip\` for SD card installation. CI verifies the NRO and its checksum. Console acceptance gates remain separate.
+          - **Switch 2** — extract \`wiliwili-plus-sd.zip\` at the SD card root to install \`/switch/wiliwili-plus/wiliwili-plus.nro\`. CI verifies the NRO and its checksum. Console acceptance gates remain separate.
           - **Xbox / Windows UWP (x64)** — extract \`wiliwili-uwp-X64.zip\` for sideloading. The ZIP includes the app package and any certificate and dependencies produced by MSBuild.
           - **Other platforms** — choose the package for your OS, architecture and renderer.
           - See \`SHA256SUMS\` for checksums and [Actions run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for build logs.

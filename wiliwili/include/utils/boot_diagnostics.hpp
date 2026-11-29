@@ -18,7 +18,7 @@ namespace wili {
 // Where each console port keeps its settings. Switch 2 has its own directory so
 // a Switch 1 install on the same SD card is never read or rewritten.
 inline constexpr const char* CONFIG_DIR_SWITCH  = "/config/wiliwili";
-inline constexpr const char* CONFIG_DIR_SWITCH2 = "/config/wiliwili-ns2";
+inline constexpr const char* CONFIG_DIR_SWITCH2 = "/config/wiliwili-plus";
 inline constexpr const char* CONFIG_DIR_PSV     = "ux0:/data/wiliwili";
 inline constexpr const char* CONFIG_DIR_PS4     = "/data/wiliwili";
 

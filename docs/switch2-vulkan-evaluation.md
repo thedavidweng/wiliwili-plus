@@ -1,7 +1,7 @@
 # Switch 2 Stage 3 Evaluation: Native Vulkan & GPU-Direct VideoDecoder Sharing (`#22`)
 
 > [!NOTE]
-> **Scope & non-blocking status:** This document captures technical evaluation and console verification criteria for Stage 3 GPU-direct sharing and native Vulkan rendering (`#22`). All experiments stay strictly isolated from `main` and do **not** block Gate G2 (`#10`), Stage 1 hardware decoding (`#14`–`#16`), or `wiliwili-NS2` public beta packaging (`#20`).
+> **Scope & non-blocking status:** This document captures technical evaluation and console verification criteria for Stage 3 GPU-direct sharing and native Vulkan rendering (`#22`). All experiments stay strictly isolated from `main` and do **not** block Gate G2 (`#10`), Stage 1 hardware decoding (`#14`–`#16`), or `wiliwili-plus` public beta packaging (`#20`).
 
 ## 1. Five-Way Separation of Transfer, Rendering, and Presentation
 

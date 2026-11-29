@@ -321,9 +321,9 @@ elseif (PLATFORM_SWITCH)
         string(SUBSTRING ${GIT_TAG_VERSION} 1 -1 APP_VERSION)
     endif ()
     if (PLATFORM_SWITCH2)
-        # wiliwili-NS2.nro, with the unstripped wiliwili-NS2.elf next to it.
-        set(APP_ARTIFACT_NAME wiliwili-NS2)
-        set(APP_TITLE wiliwili-NS2)
+        # wiliwili-plus.nro, with the unstripped wiliwili-plus.elf next to it.
+        set(APP_ARTIFACT_NAME wiliwili-plus)
+        set(APP_TITLE wiliwili-plus)
         set(APP_AUTHOR "thedavidweng (NS2), xfangfang and contributors")
     else ()
         set(APP_ARTIFACT_NAME ${PROJECT_NAME})

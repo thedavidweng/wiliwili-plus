@@ -144,7 +144,7 @@ void reportVulkanDevice() {
 
     VkApplicationInfo application  = {};
     application.sType              = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    application.pApplicationName   = "wiliwili-NS2";
+    application.pApplicationName   = "wiliwili-plus";
     application.applicationVersion = VK_MAKE_VERSION(1, 6, 0);
     application.pEngineName        = "borealis";
     application.apiVersion         = instanceVersion ? instanceVersion : VK_API_VERSION_1_0;

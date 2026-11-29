@@ -7,10 +7,10 @@ dist=$(cd "$2" && pwd -P)
 
 # Verify the Switch 2 audit outputs before including them in the release.
 (
-    cd "$artifacts/wiliwili-NS2"
+    cd "$artifacts/wiliwili-plus"
     sha256sum -c SHA256SUMS
 )
-cp "$artifacts/wiliwili-NS2/"{wiliwili-NS2.nro,wiliwili-NS2-sd.zip,wiliwili-NS2-debug-symbols.tar.gz,BUILDINFO.json} "$dist/"
+cp "$artifacts/wiliwili-plus/"{wiliwili-plus.nro,wiliwili-plus-sd.zip,wiliwili-plus-debug-symbols.tar.gz,BUILDINFO.json} "$dist/"
 
 # Keep the app, dependency packages and public certificate together.
 uwp="$artifacts/wiliwili-uwp-X64"
@@ -24,7 +24,7 @@ fi
 for artifact in "$artifacts"/wiliwili-*; do
     name=${artifact##*/}
     case "$name" in
-        wiliwili-NS2|wiliwili-uwp-X64) ;;
+        wiliwili-plus|wiliwili-uwp-X64) ;;
         wiliwili-Windows-*)
             test -s "$artifact/wiliwili.exe"
             (cd "$artifact" && zip -q "$dist/$name.zip" wiliwili.exe wiliwili.pdb README.md)

@@ -1,4 +1,4 @@
-# wiliwili-NS2
+# wiliwili-plus
 
 The Switch 2 port of wiliwili: a controller-first Bilibili client built on the upstream C++ codebase. This glossary fixes the vocabulary shared by the spec, tickets and code so the port does not invent parallel terms for concepts the upstream already has.
 

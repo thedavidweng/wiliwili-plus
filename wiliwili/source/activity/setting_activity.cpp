@@ -294,9 +294,9 @@ void SettingActivity::onContentAvailable() {
 #endif
     );
 #ifdef __SWITCH2__
-    labelAboutTitle->setText("wiliwili-NS2");
-    labelAboutRepo->setText("https://github.com/thedavidweng/wiliwili-ns2");
-    qrAbout->setImageFromQRContent("https://github.com/thedavidweng/wiliwili-ns2");
+    labelAboutTitle->setText("wiliwili-plus");
+    labelAboutRepo->setText("https://github.com/thedavidweng/wiliwili-plus");
+    qrAbout->setImageFromQRContent("https://github.com/thedavidweng/wiliwili-plus");
     {
         const std::string locale = brls::Application::getLocale();
         if (locale == brls::LOCALE_ZH_HANT || locale == brls::LOCALE_ZH_TW) {

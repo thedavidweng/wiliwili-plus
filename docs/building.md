@@ -1,4 +1,4 @@
-# Building wiliwili-NS2
+# Building wiliwili-plus
 
 `CMakePresets.json` is the single source of truth for configurations: every build
 below is a preset, and every preset uses Ninja. Build directories live in
@@ -69,7 +69,7 @@ only install headers, static libraries and `.pc` files under
 ```sh
 scripts/switch2/build.sh image        # docker build -t wiliwili-ns2-toolchain:local
 scripts/switch2/build.sh configure    # cmake --preset switch2-release
-scripts/switch2/build.sh build        # wiliwili-NS2.nro (+ the unstripped wiliwili-NS2.elf)
+scripts/switch2/build.sh build        # wiliwili-plus.nro (+ the unstripped wiliwili-plus.elf)
 scripts/switch2/build.sh audit        # NRO, RomFS and linker map checks
 ```
 
@@ -126,7 +126,7 @@ never overwritten:
 
 ```sh
 scripts/switch2/build.sh cmake --preset switch2-release -B build/switch2-gles2 -DUSE_GLES2=ON
-scripts/switch2/build.sh cmake --build build/switch2-gles2 --target wiliwili-NS2.nro -j 1
+scripts/switch2/build.sh cmake --build build/switch2-gles2 --target wiliwili-plus.nro -j 1
 ```
 
 This is not a second production configuration: `#23` ends by deleting the
@@ -162,11 +162,11 @@ would let the Switch 1 EGL, GLES and Vulkan headers shadow OunceVK's.
 
 ### The NRO, the ELF and the RomFS
 
-`wiliwili-NS2.nro` is built with `nacptool` and `elf2nro` from the unstripped
-`wiliwili-NS2.elf`, which stays in the build directory as its symbol source. The
+`wiliwili-plus.nro` is built with `nacptool` and `elf2nro` from the unstripped
+`wiliwili-plus.elf`, which stays in the build directory as its symbol source. The
 NRO carries no debug information: a ~40 MB image against a ~300 MB ELF, and no
 source paths from the ELF appear in it. The NACP records the Switch 2 port attribution:
-title `wiliwili-NS2`, author `thedavidweng (NS2), xfangfang and contributors`, version
+title `wiliwili-plus`, author `thedavidweng (NS2), xfangfang and contributors`, version
 from `git describe` (the CMake version when the build has no git).
 
 The RomFS is staged into `build/switch2-release/resources` before `elf2nro`
@@ -200,7 +200,7 @@ scripts/switch2/build.sh audit
 ```
 
 The audit also checks the `HOMEBREWNRO0` header, the embedded NACP (title,
-author, version) and RomFS, that `wiliwili-NS2.elf` still carries `.debug_info`
+author, version) and RomFS, that `wiliwili-plus.elf` still carries `.debug_info`
 and `.symtab`, that the RomFS has the Borealis cursor and Material icons plus
 wiliwili's `xml`, `i18n` and `opencc` data and none of the proprietary fonts,
 and that no settings file or telemetry endpoint ended up in the artifact.
@@ -208,7 +208,7 @@ and that no settings file or telemetry endpoint ended up in the artifact.
 ### Validation scope
 
 The cross build completes in the 2 GB container (`scripts/switch2/build.sh build`
-picks `-j 1` there): `wiliwili-NS2.nro` and `wiliwili-NS2.elf` link against
+picks `-j 1` there): `wiliwili-plus.nro` and `wiliwili-plus.elf` link against
 libounce and OunceVK only, and the audit above passes. Nothing here has run on
 hardware yet: the runtime gates for the window on Zink/NVK, input, audio and
 playback are the follow-up tickets, and `boot.log` is what those bring-ups read
@@ -217,13 +217,20 @@ what to deploy, which `boot.log` lines to read and what to record.
 
 ### Deploying
 
-Copy `build/switch2-release/wiliwili-NS2.nro` to the SD card as
-`/switch/wiliwili-NS2.nro` and start it from kaiHEN's homebrew menu. Settings,
-themes, custom fonts and `boot.log` live in `/config/wiliwili-ns2/`, next to
-Switch 1's `/config/wiliwili/` and never mixed with it. If the app does not
-start, `/config/wiliwili-ns2/boot.log` records every init stage, and a boot that
-fails before the window exists says so on a text console. Keep
-`wiliwili-NS2.elf` next to the release artifacts: the NRO is created from it by
+Extract `wiliwili-plus-sd.zip` at the SD card root, or copy
+`build/switch2-release/wiliwili-plus.nro` to `/switch/wiliwili-plus/wiliwili-plus.nro`.
+Launch `wiliwili-plus` from the Homebrew Menu. The app follows the `/switch/<app>/`
+layout used by OunceShell in the kaiHEN release. [kaiHEN SD layout](https://github.com/ouncebrew/kaihen#building)
+
+Settings, themes, custom fonts and `boot.log` live in `/config/wiliwili-plus/`.
+When upgrading, rename `/config/wiliwili-ns2/` to `/config/wiliwili-plus/` before
+the first launch to keep your settings and login. If the new directory already
+exists, back up both directories before moving settings. Switch 1 uses its own
+`/config/wiliwili/` directory.
+
+If the app fails to start, `/config/wiliwili-plus/boot.log` records each init
+stage. A failure before the window opens also appears on a text console. Keep
+`wiliwili-plus.elf` next to the release artifacts: the NRO is created from it by
 `elf2nro`, and crash addresses only resolve against that exact ELF.
 
 ## Tests
@@ -238,9 +245,9 @@ fails before the window exists says so on a text console. Keep
   skipped, that `scripts/switch2/Dockerfile` installs exactly the digests and
   sha256 values `UPSTREAM.json` records, and that the presets keep the Switch 2
   configuration (libounce toolchain, no deko3d, no NSP forwarder, no libromfs,
-  safe release flags, `wiliwili-NS2.nro`).
+  safe release flags, `wiliwili-plus.nro`).
 - `boot_diagnostics` (`tests/boot_diagnostics_test.cpp`) checks the contract the
-  device depends on: the Switch 2 config directory is `/config/wiliwili-ns2` and
+  device depends on: the Switch 2 config directory is `/config/wiliwili-plus` and
   never `/config/wiliwili`, telemetry is off there, a driver string cannot break
   the one-line-per-note format of `boot.log`, the GPU report formatting is
   stable, a long extension list wraps instead of losing its tail, the video
