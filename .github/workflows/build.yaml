@@ -356,10 +356,7 @@ jobs:
 
       - name: install deps
         if: matrix.arch != 'Universal' || ( matrix.arch == 'Universal' && github.event.inputs.universal_macos == 'true')
-        run: |
-          brew install create-dmg dylibbundler
-          brew tap xfangfang/wiliwili
-          brew install -v mpv-wiliwili
+        run: brew install create-dmg dylibbundler
 
       - name: SSH connection to Actions
         uses: P3TERX/ssh2actions@v1.0.0
