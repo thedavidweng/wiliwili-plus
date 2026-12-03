@@ -14,7 +14,7 @@
   - **适配**：OunceVK（OpenGL ES 3.1）渲染与 FFmpeg 7.1 / mpv 0.36.0 软解基线（`VideoDecoder` 硬解与 Stage 3 Vulkan 评估分见 [`docs/switch2-status.md`](docs/switch2-status.md) 与 [`docs/switch2-vulkan-evaluation.md`](docs/switch2-vulkan-evaluation.md)）；支持手柄、触屏、左右 Joy-Con 2 鼠标模式、系统中文输入法（`swkbd`）及系统共享 CJK 字库；支持 1080p 掌机、底座分辨率/高刷切换、空闲降帧与睡眠唤醒恢复；移除遥测（`NO_GA`）。
   - **构建与许可**：后端位于 `platform/switch2/`，编译说明见 [`docs/building.md`](docs/building.md)（`scripts/switch2/build.sh`），版本锁定见 [`UPSTREAM.json`](UPSTREAM.json)，GPL-3.0 对应源码与第三方声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - **Xbox / Windows UWP (`platform/uwp/`)**：
-  - **构建与下载**：由 [`platform/uwp/`](platform/uwp/) 基于同源 `wiliwili/` 核心源码和 D3D11 / WinRT 适配构建。在 [Releases](https://github.com/thedavidweng/wiliwili-plus/releases) 的 nightly 预发行版里下载 `wiliwili-uwp-X64.zip`，解压后可找到 MSIX 安装包及构建生成的证书和依赖。
+  - **构建与下载**：由 [`platform/uwp/`](platform/uwp/) 基于同源 `wiliwili/` 核心源码和 D3D11 / WinRT 适配构建。在 [Releases](https://github.com/thedavidweng/wiliwili-plus/releases) 的 nightly 预发行版里下载 `wiliwili-uwp-X64.zip`，解压后可找到 MSIX 安装包及构建生成的证书和依赖；Microsoft Store / Package Flight 上传包（`.msixupload`）构建与分发见 [`docs/uwp-store.md`](docs/uwp-store.md)。
 - **Nightly 测试版**：每天从 `main` 构建一次。已发布的提交会跳过。去 [Releases](https://github.com/thedavidweng/wiliwili-plus/releases) 找标题为 `wiliwili-plus nightly` 的预发行版，下载对应平台的安装包，或用 `SHA256SUMS` 校验下载。
 - **问题反馈**：增强版与 Switch 2 / UWP 相关问题请提交至[本仓库 Issues](https://github.com/thedavidweng/wiliwili-plus/issues)，请勿向上游 `xfangfang/wiliwili` 反馈。
 

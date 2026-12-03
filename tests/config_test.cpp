@@ -349,6 +349,59 @@ void check_switch2_wiring() {
     CHECK(zh_hans.find("codec_ns2_sw_only") != std::string::npos);
 }
 
+void check_uwp_store_wiring() {
+    const std::string association_example = read("platform/uwp/Package.StoreAssociation.example.xml");
+    CHECK(association_example.find("<MainPackageIdentityName></MainPackageIdentityName>") != std::string::npos);
+    CHECK(association_example.find("<Publisher></Publisher>") != std::string::npos);
+    CHECK(association_example.find("<PublisherDisplayName></PublisherDisplayName>") != std::string::npos);
+
+    const std::string gitignore = read(".gitignore");
+    CHECK(gitignore.find("!platform/uwp/build-store-upload.ps1") != std::string::npos);
+    CHECK(gitignore.find("platform/uwp/Package.StoreAssociation.xml") != std::string::npos);
+    CHECK(gitignore.find("platform/uwp/artifacts/") != std::string::npos);
+    CHECK(gitignore.find("platform/uwp/build-store/") != std::string::npos);
+
+    const std::string uwp_cmake = read("platform/uwp/wiliwili.cmake");
+    CHECK(uwp_cmake.find("option(UWP_STORE_UPLOAD") != std::string::npos);
+    CHECK(uwp_cmake.find("UWP_MANIFEST_PATH") != std::string::npos);
+    CHECK(uwp_cmake.find("/Zi") != std::string::npos);
+    CHECK(uwp_cmake.find("/DEBUG") != std::string::npos);
+
+    const json uwp_presets = parse("platform/uwp/CMakePresets.json");
+    const json uwp_store   = find_named(at(uwp_presets, "configurePresets"), "uwp-store-release");
+    CHECK(!uwp_store.is_null());
+    if (!uwp_store.is_null()) {
+        CHECK(at(uwp_store, "binaryDir") == "${sourceDir}/build-store");
+        CHECK(at(uwp_store, "cacheVariables/UWP_STORE_UPLOAD") == "ON");
+    }
+
+    const std::string build_store = read("platform/uwp/build-store-upload.ps1");
+    CHECK(build_store.find("UapAppxPackageBuildMode=StoreUpload") != std::string::npos);
+    CHECK(build_store.find("AppxPackageSigningEnabled=false") != std::string::npos);
+    CHECK(build_store.find("AppxSymbolPackageEnabled=true") != std::string::npos);
+    CHECK(build_store.find("test-store-upload.ps1") != std::string::npos);
+    CHECK(build_store.find("prepare-uwp-deps.ps1") != std::string::npos);
+
+    const std::string test_store = read("platform/uwp/test-store-upload.ps1");
+    CHECK(test_store.find("AppxBlockMap.xml") != std::string::npos);
+    CHECK(test_store.find("AppxManifest.xml") != std::string::npos);
+
+    const std::string prepare_deps = read("platform/uwp/prepare-uwp-deps.ps1");
+    CHECK(prepare_deps.find("x64-uwp-mpv.zip") != std::string::npos);
+
+    const std::string store_workflow = read(".github/workflows/uwp-store.yml");
+    CHECK(store_workflow.find("workflow_dispatch:") != std::string::npos);
+    CHECK(store_workflow.find("build-store-upload.ps1") != std::string::npos);
+
+    const std::string store_doc = read("docs/uwp-store.md");
+    CHECK(store_doc.find("UWP_STORE_IDENTITY_NAME") != std::string::npos);
+
+    // Tracked sideload manifest must keep the development identity and never hardcode a Partner Center publisher.
+    const std::string dev_manifest = read("platform/uwp/wiliwili-uwp/package.appxManifest");
+    CHECK(dev_manifest.find("CN=CMake Test Cert") != std::string::npos);
+    CHECK(dev_manifest.find("CN=598F3B42-CA4E-4DDE-924E-A014D12E9450") == std::string::npos);
+}
+
 }  // namespace
 
 int main() {
@@ -356,6 +409,7 @@ int main() {
     check_upstream_pins();
     check_presets();
     check_switch2_wiring();
+    check_uwp_store_wiring();
 
     return test_check::report("all configuration checks passed");
 }

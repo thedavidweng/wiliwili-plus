@@ -3,9 +3,15 @@ cmake_minimum_required(VERSION 3.20)
 # Project Info
 project(wiliwili-uwp)
 
-set(VERSION_MAJOR "1")
-set(VERSION_MINOR "6")
-set(VERSION_REVISION "2")
+option(UWP_STORE_UPLOAD "Configure UWP build for unsigned Microsoft Store upload (.msixupload with PDB symbols)" OFF)
+set(UWP_MANIFEST_PATH "" CACHE FILEPATH "Override path to Package.appxmanifest")
+set(UWP_VERSION_MAJOR "1" CACHE STRING "UWP app major version")
+set(UWP_VERSION_MINOR "6" CACHE STRING "UWP app minor version")
+set(UWP_VERSION_REVISION "2" CACHE STRING "UWP app revision version")
+
+set(VERSION_MAJOR "${UWP_VERSION_MAJOR}")
+set(VERSION_MINOR "${UWP_VERSION_MINOR}")
+set(VERSION_REVISION "${UWP_VERSION_REVISION}")
 set(VERSION_BUILD "99")
 set(PROJECT_AUTHOR "xfangfang")
 set(PACKAGE_NAME cn.xfangfang.wiliwili)
@@ -30,10 +36,19 @@ list(APPEND APP_PLATFORM_OPTION
 list(APPEND APP_PLATFORM_OPTION -DBUILD_TAG_VERSION=${GIT_TAG_VERSION} -DBUILD_TAG_SHORT=${GIT_TAG_SHORT})
 
 # uwp res
+if (UWP_MANIFEST_PATH)
+    set(UWP_EFFECTIVE_MANIFEST "${UWP_MANIFEST_PATH}")
+else ()
+    set(UWP_EFFECTIVE_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/wiliwili-uwp/Package.appxmanifest")
+endif ()
 set(TEMPLATE_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/wiliwili-uwp/Package.appxmanifest
-    ${CMAKE_CURRENT_SOURCE_DIR}/wiliwili-uwp/Windows_TemporaryKey.pfx
+    ${UWP_EFFECTIVE_MANIFEST}
 )
+if (NOT UWP_STORE_UPLOAD)
+    list(APPEND TEMPLATE_FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/wiliwili-uwp/Windows_TemporaryKey.pfx
+    )
+endif ()
 
 file(GLOB_RECURSE PACKAGE_ASSETS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/wiliwili-uwp/Assets/*")
 set_property(SOURCE ${PACKAGE_ASSETS_FILES} PROPERTY VS_DEPLOYMENT_CONTENT 1)
@@ -110,3 +125,7 @@ target_link_libraries(${PROJECT_NAME} borealis)
 target_include_directories(${PROJECT_NAME} PUBLIC  ${HEADER_INCLUDES} )
 target_compile_options(${PROJECT_NAME} PRIVATE -DBRLS_RESOURCES_DIR="." ${APP_PLATFORM_OPTION})
 target_compile_definitions(${PROJECT_NAME} PRIVATE NO_GA BOREALIS_USE_STD_THREAD __WINRT__ __WINRT_NEW__ BOREALIS_USE_D3D11  NOMINMAX _SILENCE_ALL_CXX17_DEPRECATION_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS)
+if (UWP_STORE_UPLOAD)
+    target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Release>:/Zi>)
+    target_link_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF>)
+endif ()

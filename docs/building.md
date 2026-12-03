@@ -19,6 +19,8 @@ Download from the [repository's Releases](https://github.com/thedavidweng/wiliwi
 The workflow retains three automated nightly releases and keeps intermediate
 Actions artifacts for three days. Switch 2 nightlies are test builds. Stable
 Switch 2 releases still require the [real-console acceptance gates](switch2-status.md#pending-real-console-acceptance-gates).
+For Windows/Xbox UWP Microsoft Store and Package Flight `.msixupload` builds,
+see [docs/uwp-store.md](uwp-store.md) and `.github/workflows/uwp-store.yml`.
 
 ## Host (desktop)
 

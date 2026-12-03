@@ -1,0 +1,107 @@
+name: UWP Store Upload (x64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "draft = dev-identity .msixupload test; store = Partner Center identity from repo vars"
+        type: choice
+        options:
+          - draft
+          - store
+        default: draft
+        required: true
+      version:
+        description: "Store package version Major.Minor.Build.0 (empty = manifest baseline)"
+        type: string
+        default: ""
+        required: false
+      display_name:
+        description: "Store package DisplayName"
+        type: string
+        default: "wiliwili-plus"
+        required: false
+      exclude_capabilities:
+        description: "Comma-separated capabilities to omit (e.g. expandedResources,hevcPlayback)"
+        type: string
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-store-upload:
+    name: UWP Store Upload (x64)
+    runs-on: windows-latest
+
+    env:
+      VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Enable GitHub Actions cache for vcpkg
+        uses: actions/github-script@v9
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+
+      - name: Build and Verify UWP Store Upload Package
+        shell: pwsh
+        working-directory: platform/uwp
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DISPLAY_NAME: ${{ inputs.display_name }}
+          INPUT_EXCLUDE_CAPABILITIES: ${{ inputs.exclude_capabilities }}
+          UWP_STORE_IDENTITY_NAME: ${{ vars.UWP_STORE_IDENTITY_NAME }}
+          UWP_STORE_PUBLISHER: ${{ vars.UWP_STORE_PUBLISHER }}
+          UWP_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.UWP_STORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $buildParams = @{
+            DisplayName = $(if ([string]::IsNullOrWhiteSpace($env:INPUT_DISPLAY_NAME)) { 'wiliwili-plus' } else { $env:INPUT_DISPLAY_NAME.Trim() })
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+            $buildParams.Version = $env:INPUT_VERSION.Trim()
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_EXCLUDE_CAPABILITIES)) {
+            $excludes = @($env:INPUT_EXCLUDE_CAPABILITIES -split '[,\s]+' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+            if ($excludes.Count -gt 0) {
+              $buildParams.ExcludeCapabilities = $excludes
+            }
+          }
+
+          if ($env:INPUT_MODE -eq 'draft') {
+            $buildParams.DevelopmentIdentityDraft = $true
+          } elseif ($env:INPUT_MODE -eq 'store') {
+            if ([string]::IsNullOrWhiteSpace($env:UWP_STORE_IDENTITY_NAME) -or
+                [string]::IsNullOrWhiteSpace($env:UWP_STORE_PUBLISHER) -or
+                [string]::IsNullOrWhiteSpace($env:UWP_STORE_PUBLISHER_DISPLAY_NAME)) {
+              Write-Error "Missing repository variables for Store mode. Configure UWP_STORE_IDENTITY_NAME, UWP_STORE_PUBLISHER, and UWP_STORE_PUBLISHER_DISPLAY_NAME per docs/uwp-store.md."
+              exit 1
+            }
+            $buildParams.IdentityName = $env:UWP_STORE_IDENTITY_NAME.Trim()
+            $buildParams.IdentityPublisher = $env:UWP_STORE_PUBLISHER.Trim()
+            $buildParams.PublisherDisplayName = $env:UWP_STORE_PUBLISHER_DISPLAY_NAME.Trim()
+          } else {
+            Write-Error "Unsupported mode: $env:INPUT_MODE"
+            exit 1
+          }
+
+          .\build-store-upload.ps1 @buildParams
+
+      - name: Upload Store Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: wiliwili-uwp-store-x64
+          if-no-files-found: error
+          retention-days: 14
+          path: platform/uwp/artifacts/StoreUpload/**
