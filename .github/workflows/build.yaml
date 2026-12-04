@@ -7,11 +7,13 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   build-win:
+    permissions:
+      contents: read
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +32,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: msys2/setup-msys2@v2
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         id: msys2
         with:
           msystem: ${{ matrix.sys }}
@@ -42,10 +44,11 @@ jobs:
             mingw-w64-${{ matrix.env }}-pkgconf
             mingw-w64-${{ matrix.env }}-cc
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
       - name: Install dependency
         run: |
           curl -LO https://github.com/xfangfang/wiliwili/releases/download/v0.1.0/${MINGW_PACKAGE_PREFIX}-mpv-0.40.0-2-any.pkg.tar.zst
@@ -56,9 +59,11 @@ jobs:
       - if: matrix.sys == 'mingw32'
         name: Config Editbin
         shell: powershell
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
         run: |
           $vcvarsall_path = vswhere.exe -latest -products * -find "VC\Auxiliary\Build\vcvarsall.bat"
-          $cc1_path = Get-ChildItem -Path "${{ steps.msys2.outputs.msys2-location }}\mingw32\lib\gcc" -Filter cc1plus.exe -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+          $cc1_path = Get-ChildItem -Path "$env:MSYS2_LOCATION\mingw32\lib\gcc" -Filter cc1plus.exe -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
           cmd.exe /c "call ""$vcvarsall_path"" x86_amd64 && editbin /LARGEADDRESSAWARE $cc1_path"
       - name: Update gamepad db
         run: |
@@ -119,7 +124,7 @@ jobs:
           cv2pdb64 build/wiliwili.exe
           cp -a README.md build
       - name: Upload dist
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           if-no-files-found: error
           retention-days: 3
@@ -130,7 +135,10 @@ jobs:
             build/README.md
 
   build-switch:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -140,17 +148,18 @@ jobs:
         driver: [opengl, deko3d]
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Build Nro
         run: |
-          docker run --rm -v "$PWD:/data" devkitpro/devkita64:20251117 bash -c "/data/scripts/build_switch${{ matrix.suffix }}.sh"
+          docker run --rm -v "$PWD:/data" devkitpro/devkita64:20251117@sha256:c2247cdc7246fba9aa5f97732d2d41aa422843379aad669d6977eb14285bd4b8 bash -c "/data/scripts/build_switch${{ matrix.suffix }}.sh"
 
       - name: Upload dist
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           if-no-files-found: error
           retention-days: 3
@@ -158,17 +167,21 @@ jobs:
           path: "cmake-build-switch/wiliwili.nro"
 
   build-ps4:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Build
         run: |
-          docker run --rm -v "$PWD:/src/" xfangfang/wiliwili_ps4_builder:latest \
+          docker run --rm -v "$PWD:/src/" xfangfang/wiliwili_ps4_builder@sha256:a603ca7065eea53126bc501516d9e996410b15c294fe2ab3c528b0b20581763a \
             "git config --global --add safe.directory /src &&
              cmake -B cmake-build-ps4 -DPLATFORM_PS4=ON \
                 -DCMAKE_BUILD_TYPE=Release \
@@ -178,7 +191,7 @@ jobs:
                 make -C cmake-build-ps4 -j$(nproc)"
 
       - name: Upload dist
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           if-no-files-found: error
           retention-days: 3
@@ -186,7 +199,10 @@ jobs:
           path: "cmake-build-ps4/*.pkg"
 
   build-macos:
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     env:
       DMG: wiliwili-macOS-${{ matrix.name }}-${{ inputs.version }}
     strategy:
@@ -199,10 +215,11 @@ jobs:
       fail-fast: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
 
       - name: install deps
         run: brew install create-dmg dylibbundler
@@ -224,6 +241,8 @@ jobs:
           make -C build wiliwili.app -j"$(sysctl -n hw.ncpu)"
 
       - name: Bundle
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           mkdir -p dist
           mv build/wiliwili.app dist/
@@ -232,10 +251,10 @@ jobs:
             --icon-size 100 --icon "wiliwili.app" 200 190 \
             --icon "readme.txt" 400 100 --hide-extension "wiliwili.app" \
             --app-drop-link 600 185  --volicon ./scripts/mac/dmg.icns \
-            --volname "wiliwili (${{ inputs.version }})" "${DMG}.dmg" "dist/"
+            --volname "wiliwili (${INPUT_VERSION})" "${DMG}.dmg" "dist/"
 
       - name: Upload dist
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           if-no-files-found: error
           retention-days: 3
@@ -243,8 +262,11 @@ jobs:
           path: "${{ env.DMG }}.dmg"
 
   build-flatpak:
+    permissions:
+      contents: read
+    timeout-minutes: 60
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08@sha256:8847f8c477db83c5015a7e9215adcd130e269c2b8964683ffe1becd928ccff9f
       options: --privileged
     strategy:
       matrix:
@@ -262,10 +284,11 @@ jobs:
       FLATPAK_NAME: wiliwili-Linux-${{ inputs.version }}-${{ matrix.arch }}-${{ matrix.driver }}.flatpak
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Add OpenGL ES 2.0 build option
         if: matrix.driver == 'gles2'
@@ -285,7 +308,7 @@ jobs:
           flatpak remote-add --system --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           echo "FLATPAK_SYSTEM_DIR=$FLATPAK_SYSTEM_DIR" >> "$GITHUB_ENV"
 
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.7
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@401fe28a8384095fc1531b9d320b292f0ee45adb # v6.7
         with:
           bundle: ${{ env.FLATPAK_NAME }}
           manifest-path: .flatpak-manifest.yml
@@ -294,7 +317,7 @@ jobs:
           arch: ${{ matrix.arch }}
           upload-artifact: false
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           if-no-files-found: error
           retention-days: 3
@@ -303,7 +326,10 @@ jobs:
 
   build-vita:
     name: build-psv
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -313,10 +339,11 @@ jobs:
         driver: [ gxm, gles2 ]
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Build wiliwili
         run: |
@@ -327,7 +354,7 @@ jobs:
              cmake --build build"
 
       - name: Upload vpk
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           if-no-files-found: error
           retention-days: 3

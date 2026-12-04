@@ -7,8 +7,7 @@ on:
     branches: [ main, feat/switch2 ]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: host-ci-${{ github.ref }}
@@ -17,12 +16,16 @@ concurrency:
 jobs:
   desktop-tests:
     name: Desktop Build & Host Tests
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install dependencies
         run: |
@@ -41,10 +44,15 @@ jobs:
 
   hygiene-audit:
     name: Repository Hygiene & Pin Audit
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Check for accidental credentials or secrets
         run: |

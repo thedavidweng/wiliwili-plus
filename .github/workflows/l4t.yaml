@@ -6,8 +6,17 @@ on:
 
   workflow_dispatch:
 
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-deb:
+    permissions:
+      contents: read
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -15,17 +24,17 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout wiliwili
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
       - name: Build docker
         run: docker build -t build:${{ matrix.release }} scripts/deb/${{ matrix.release }}
       - name: Build wiliwili
-        run: docker run --rm -u $(id -u):$(id -g) -v $PWD:/opt build:${{ matrix.release }} bash /opt/scripts/deb/${{ matrix.release }}/build.sh
+        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/opt" build:${{ matrix.release }} bash /opt/scripts/deb/${{ matrix.release }}/build.sh
       - name: Upload dist
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: wiliwili-Linux-${{ matrix.release }}
           path: wiliwili-*.deb
-
