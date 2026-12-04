@@ -1,0 +1,38 @@
+[tools]
+hk = "2.11.0"
+"aqua:jdx/jactionlint" = "2.6.0"
+zizmor = "1.31.1"
+
+[hooks]
+postinstall = "hk install --mise"
+
+[tasks.test]
+run = """
+if [ ! -f build/desktop-release/CMakeCache.txt ]; then
+  cmake --preset desktop-release
+fi
+cmake --build --preset desktop-release --target wiliwili_config_test wiliwili_boot_test wiliwili_switch2_input_test wiliwili_switch2_lifecycle_test wiliwili_danmaku_test wiliwili_mpv_core_test wiliwili_bilibili_api_test wiliwili_multi_cdn_test
+ctest --preset desktop-release --output-on-failure
+"""
+
+[tasks.hygiene]
+run = """
+! grep -rnE "SESSDATA=[0-9a-fA-F]{16,}|bili_jct=[0-9a-fA-F]{16,}" wiliwili/ platform/ tests/ docs/ resources/ scripts/
+python3 -c 'import json; raw = open("UPSTREAM.json").read(); data = json.loads(raw); assert data["schema"] == 1; assert "latest" not in raw.lower()'
+"""
+
+[tasks.lint-workflows]
+run = """
+jactionlint --profile default .github/workflows/*.yml .github/workflows/*.yaml
+zizmor --no-online-audits .github/workflows
+"""
+
+[tasks.conventions]
+run = '''
+for f in CLAUDE.md GEMINI.md .cursorrules .windsurfrules .clinerules CONTEXT.md; do
+  if [ -e "$f" ]; then echo "forbidden agent or legacy doc file: $f (use AGENTS.md)"; exit 1; fi
+done
+'''
+
+[tasks.gate]
+run = ["mise run test ::: hygiene ::: lint-workflows ::: conventions"]
