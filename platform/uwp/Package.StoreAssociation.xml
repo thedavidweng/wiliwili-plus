@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Local Partner Center Store association for wiliwili-plus (gitignored). -->
+<StoreAssociation xmlns="http://schemas.microsoft.com/appx/2010/store-association">
+  <PublisherDisplayName>David Weng</PublisherDisplayName>
+  <Publisher>CN=598F3B42-CA4E-4DDE-924E-A014D12E9450</Publisher>
+  <ProductReservedInfo>
+    <MainPackageIdentityName>64389DavidWeng.wiliwili-plus</MainPackageIdentityName>
+  </ProductReservedInfo>
+</StoreAssociation>
