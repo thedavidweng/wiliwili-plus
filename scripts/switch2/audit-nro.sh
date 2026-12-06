@@ -24,7 +24,7 @@ readelf="$(command -v aarch64-none-elf-readelf 2>/dev/null || true)"
 if [ -z "$readelf" ] && [ -n "${DEVKITPRO:-}" ] && [ -x "$DEVKITPRO/devkitA64/bin/aarch64-none-elf-readelf" ]; then
     readelf="$DEVKITPRO/devkitA64/bin/aarch64-none-elf-readelf"
 fi
-[ -n "$readelf" ] || skip "aarch64-none-elf-readelf is not on PATH; run this inside wiliwili-ns2-toolchain"
+[ -n "$readelf" ] || skip "aarch64-none-elf-readelf is not on PATH; run this inside wiliwili-switch2-toolchain"
 
 for artifact in "$elf" "$nro" "$nacp" "$map"; do
     [ -e "$artifact" ] || skip "no build artifacts at $build_dir"
@@ -64,8 +64,8 @@ else
 fi
 
 nacp_title="$(dd if="$nacp" bs=1 count=32 2>/dev/null | tr -d '\000')"
-if [ "$nacp_title" = "wiliwili-plus" ]; then
-    ok "NACP title is wiliwili-plus"
+if [ "$nacp_title" = "wiliwili" ]; then
+    ok "NACP title is wiliwili"
 else
     fail "NACP title is '$nacp_title'"
 fi

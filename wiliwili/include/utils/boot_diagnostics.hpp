@@ -15,12 +15,32 @@
 
 namespace wili {
 
-// Where each console port keeps its settings. Switch 2 has its own directory so
-// a Switch 1 install on the same SD card is never read or rewritten.
-inline constexpr const char* CONFIG_DIR_SWITCH  = "/config/wiliwili";
-inline constexpr const char* CONFIG_DIR_SWITCH2 = "/config/wiliwili-plus";
-inline constexpr const char* CONFIG_DIR_PSV     = "ux0:/data/wiliwili";
-inline constexpr const char* CONFIG_DIR_PS4     = "/data/wiliwili";
+// Where each console port keeps its settings. Switch 2 uses the canonical
+// wiliwili product identity; the two legacy NS2 directories are migration
+// sources only.
+inline constexpr const char* CONFIG_DIR_SWITCH             = "/config/wiliwili";
+inline constexpr const char* CONFIG_DIR_SWITCH2            = "/config/wiliwili";
+inline constexpr const char* CONFIG_DIR_SWITCH2_LEGACY     = "/config/wiliwili-plus";
+inline constexpr const char* CONFIG_DIR_SWITCH2_LEGACY_NS2 = "/config/wiliwili-ns2";
+inline constexpr const char* CONFIG_DIR_PSV                = "ux0:/data/wiliwili";
+inline constexpr const char* CONFIG_DIR_PS4                = "/data/wiliwili";
+
+enum class Switch2ConfigMigration {
+    none,
+    migratePlus,
+    migrateNs2,
+};
+
+// Decide which legacy Switch 2 config directory can move to the canonical
+// /config/wiliwili. wiliwili-plus is the newer generation, so it wins when
+// both legacy directories exist; the other directory is left untouched.
+constexpr Switch2ConfigMigration chooseSwitch2ConfigMigration(bool canonicalExists, bool plusExists,
+                                                              bool ns2Exists) {
+    if (canonicalExists) return Switch2ConfigMigration::none;
+    if (plusExists) return Switch2ConfigMigration::migratePlus;
+    if (ns2Exists) return Switch2ConfigMigration::migrateNs2;
+    return Switch2ConfigMigration::none;
+}
 
 // The port this binary was built for.
 constexpr const char* PLATFORM_ID =

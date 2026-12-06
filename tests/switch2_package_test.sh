@@ -36,17 +36,17 @@ with open(os.path.join(build_dir, "wiliwili-plus.nro"), "rb") as f:
     expected_nro = f.read()
 
 # 1. Verify SD zip contents & exact byte match
-sd_zip = os.path.join(dist_dir, "wiliwili-plus-sd.zip")
+sd_zip = os.path.join(dist_dir, "wiliwili-switch2-sd.zip")
 with zipfile.ZipFile(sd_zip, "r") as zf:
     names = zf.namelist()
-    assert names == ["switch/wiliwili-plus/wiliwili-plus.nro"], f"unexpected zip members: {names}"
+    assert names == ["switch/wiliwili/wiliwili.nro"], f"unexpected zip members: {names}"
     assert zf.read(names[0]) == expected_nro, "zip NRO payload mismatch"
 
 # 2. Verify debug symbols tarball contains only clean relative members
-dbg_tar = os.path.join(dist_dir, "wiliwili-plus-debug-symbols.tar.gz")
+dbg_tar = os.path.join(dist_dir, "wiliwili-switch2-debug-symbols.tar.gz")
 with tarfile.open(dbg_tar, "r:gz") as tf:
     members = [m.name for m in tf.getmembers()]
-    assert members == ["wiliwili-plus.elf", "wiliwili.map"], f"unexpected tar members: {members}"
+    assert members == ["wiliwili-switch2.elf", "wiliwili.map"], f"unexpected tar members: {members}"
     for m in members:
         assert not m.startswith("/") and "/Users/" not in m, f"unsafe path in tar: {m}"
 
@@ -55,7 +55,11 @@ with open(os.path.join(dist_dir, "BUILDINFO.json"), "r", encoding="utf-8") as f:
     info = json.load(f)
 
 assert info["project"] == "wiliwili-plus"
-assert info["artifact"] == "wiliwili-plus.nro"
+assert info["product"] == "wiliwili"
+assert info["platform"] == "switch2"
+assert info["artifact"] == "wiliwili.nro"
+assert info["install_path"] == "switch/wiliwili/wiliwili.nro"
+assert info["config_path"] == "/config/wiliwili"
 assert info["audit_passed"] is True
 assert info["upstream_pins"]["schema"] == 1
 assert info["upstream_pins"]["ounce_packages"]["libounce"]
@@ -67,7 +71,7 @@ def sha256_file(path):
             h.update(chunk)
     return h.hexdigest()
 
-for fname in ["wiliwili-plus.nro", "wiliwili-plus-sd.zip", "wiliwili-plus-debug-symbols.tar.gz"]:
+for fname in ["wiliwili.nro", "wiliwili-switch2-sd.zip", "wiliwili-switch2-debug-symbols.tar.gz"]:
     path = os.path.join(dist_dir, fname)
     assert info["files"][fname]["bytes"] == os.path.getsize(path)
     assert info["files"][fname]["sha256"] == sha256_file(path)
@@ -81,9 +85,9 @@ with open(os.path.join(dist_dir, "SHA256SUMS"), "r", encoding="utf-8") as f:
 
 expected_files = {
     "BUILDINFO.json",
-    "wiliwili-plus-debug-symbols.tar.gz",
-    "wiliwili-plus-sd.zip",
-    "wiliwili-plus.nro",
+    "wiliwili-switch2-debug-symbols.tar.gz",
+    "wiliwili-switch2-sd.zip",
+    "wiliwili.nro",
 }
 assert set(seen.keys()) == expected_files, f"unexpected SHA256SUMS keys: {seen.keys()}"
 for fname, digest in seen.items():

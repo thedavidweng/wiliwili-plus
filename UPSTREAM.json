@@ -147,7 +147,7 @@
   },
   "switch2_toolchain": {
     "base_image": "docker.io/devkitpro/devkita64:20260219@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282",
-    "image": "wiliwili-ns2-toolchain:local",
+    "image": "wiliwili-switch2-toolchain:local",
     "compiler": "aarch64-none-elf-g++ (devkitA64) 15.2.0",
     "newlib": "4.6.0.20260123",
     "devkitA64": "r29.2-1",

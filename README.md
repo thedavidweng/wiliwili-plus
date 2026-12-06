@@ -1,6 +1,6 @@
-## wiliwili-plus（Nintendo Switch 2 / Xbox & Windows UWP / 桌面增强版）
+## wiliwili（Nintendo Switch 2 / Xbox & Windows UWP / 桌面增强版）
 
-基于 [xfangfang/wiliwili](https://github.com/xfangfang/wiliwili)（v1.6.0）的统一增强分支，由 [thedavidweng](https://github.com/thedavidweng) 维护，聚焦现代主机与桌面端的播放体验增强：
+基于 [xfangfang/wiliwili](https://github.com/xfangfang/wiliwili)（v1.6.0）的统一增强分支（仓库名 `wiliwili-plus`，产品名仍为 **wiliwili**），由 [thedavidweng](https://github.com/thedavidweng) 维护，聚焦现代主机与桌面端的播放体验增强：
 
 > [!NOTE]
 > 本仓库由原 `thedavidweng/wiliwili-ns2` 更名而来（原链接会自动 301 跳转至此）；原独立仓库 [`thedavidweng/wiliwili-uwp`](https://github.com/thedavidweng/wiliwili-uwp) 也已合并至本仓库的 [`platform/uwp/`](platform/uwp/) 并归档。
@@ -8,9 +8,9 @@
 - **核心增强**：
   - **丝滑滚动弹幕**：12 帧 VSync 相位锁定帧时钟（`DanmakuMotionClock`）、亚像素 NanoVG 平移（消除 Fontstash 整像素量化抖动）、非阻塞 `mpvRenderContextRender` 与单调弹幕裁剪修复。
   - **多 CDN 并发 Range 加速**（默认关闭，设置 → 播放 → **多 CDN 并发加速**）：基于本地 `127.0.0.1` 流式 Range 代理与 `curl_multi` 滑动窗口调度，按视频独立测量各节点 TTFB/吞吐、异节点竞速救援、字节级重叠校验与 307 自动回退，支持「自动 / 优先大陆镜像 / 优先海外镜像」偏好。
-- **Nintendo Switch 2 (`wiliwili-plus.nro`)**：
-  - **安装**：从本仓库的 Releases 下载 `wiliwili-plus-sd.zip`，解压到 SD 卡根目录，再从 kaiHEN 的 Homebrew Menu 启动 `wiliwili-plus`。应用位于 `/switch/wiliwili-plus/wiliwili-plus.nro`，配置与 `boot.log` 保存在 `/config/wiliwili-plus/`。[Releases](https://github.com/thedavidweng/wiliwili-plus/releases) · [kaiHEN](https://github.com/ouncebrew/kaihen)
-  - **从旧版升级**：首次启动前，将 `/config/wiliwili-ns2/` 改名为 `/config/wiliwili-plus/`，即可保留登录状态、配置和自定义资源。如果新目录已存在，先备份两个目录再迁移。确认新版可用后，可移除旧的 `wiliwili-NS2.nro`，避免菜单里出现两个入口。
+- **Nintendo Switch 2 (`wiliwili.nro`)**：
+  - **安装**：从本仓库的 Releases 下载 `wiliwili-switch2-sd.zip`，解压到 SD 卡根目录，再从 kaiHEN 的 Homebrew Menu 启动 **wiliwili**。应用位于 `/switch/wiliwili/wiliwili.nro`，配置与 `boot.log` 保存在 `/config/wiliwili/`。[Releases](https://github.com/thedavidweng/wiliwili-plus/releases) · [kaiHEN](https://github.com/ouncebrew/kaihen)
+  - **从旧版升级**：首次启动时，如果 `/config/wiliwili/` 尚不存在，应用会自动把 `/config/wiliwili-plus/`（或更早的 `/config/wiliwili-ns2/`）改名为 `/config/wiliwili/`，保留登录状态、配置和自定义资源；两个旧目录同时存在时优先迁移 `wiliwili-plus`，另一个目录原样保留。若 `/config/wiliwili/` 已存在，应用不会合并、覆盖或删除任何旧目录。解压新版前，如果 `/switch/wiliwili/wiliwili.nro` 是上游 Switch 1 版本，请先自行备份；Switch 1 与 Switch 2 构建不设计为共存。确认新版可用后，再手动移除 `/switch/wiliwili-plus/`、`/switch/wiliwili-ns2/` 或 `/switch/wiliwili-NS2.nro` 等旧入口，避免菜单里出现多个条目。
   - **适配**：OunceVK（OpenGL ES 3.1）渲染与 FFmpeg 7.1 / mpv 0.36.0 软解基线（`VideoDecoder` 硬解与 Stage 3 Vulkan 评估分见 [`docs/switch2-status.md`](docs/switch2-status.md) 与 [`docs/switch2-vulkan-evaluation.md`](docs/switch2-vulkan-evaluation.md)）；支持手柄、触屏、左右 Joy-Con 2 鼠标模式、系统中文输入法（`swkbd`）及系统共享 CJK 字库；支持 1080p 掌机、底座分辨率/高刷切换、空闲降帧与睡眠唤醒恢复；移除遥测（`NO_GA`）。
   - **构建与许可**：后端位于 `platform/switch2/`，编译说明见 [`docs/building.md`](docs/building.md)（`scripts/switch2/build.sh`），版本锁定见 [`UPSTREAM.json`](UPSTREAM.json)，GPL-3.0 对应源码与第三方声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - **Xbox / Windows UWP (`platform/uwp/`)**：

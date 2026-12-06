@@ -4,7 +4,7 @@
 # libkaihen) from https://pkg.ouncebrew.org, and the FFmpeg 7.1 / dav1d /
 # mpv 0.36.0 portlibs the software-decoding baseline is pinned to.
 #
-#   docker build -f scripts/switch2/Dockerfile -t wiliwili-ns2-toolchain:local .
+#   docker build -f scripts/switch2/Dockerfile -t wiliwili-switch2-toolchain:local .
 #
 # Everything is pinned: the base image by digest, the [ounce] signing key by
 # fingerprint, and the portlib packages by sha256. Bump them together with
@@ -68,7 +68,7 @@ RUN set -eux; \
 RUN { aarch64-none-elf-g++ --version | head -1; \
       dkp-pacman -Q libounce ouncevk libkaihen devkitA64 \
           switch-dav1d switch-ffmpeg switch-libmpv switch-sdl2; \
-    } > /opt/devkitpro/wiliwili-ns2-toolchain.txt
+    } > /opt/devkitpro/wiliwili-switch2-toolchain.txt
 
 ENV DEVKITPRO=/opt/devkitpro
 WORKDIR /src

@@ -83,14 +83,14 @@ jobs:
         with:
           context: .
           file: scripts/switch2/Dockerfile
-          tags: wiliwili-ns2-toolchain:local
+          tags: wiliwili-switch2-toolchain:local
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Configure, build and audit Switch 2 NRO
         run: |
-          docker run --rm -v "$PWD:/src" -w /src wiliwili-ns2-toolchain:local \
+          docker run --rm -v "$PWD:/src" -w /src wiliwili-switch2-toolchain:local \
             sh -c 'cmake --preset switch2-release && cmake --build --preset switch2-release -j"$(nproc)" && sh scripts/switch2/audit-nro.sh build/switch2-release'
 
       - name: Package Switch 2 artifacts and checksums
@@ -138,7 +138,7 @@ jobs:
           cat > release-notes.md <<EOF
           Automated test build of \`$GITHUB_SHA\`.
 
-          - **Switch 2** — extract \`wiliwili-plus-sd.zip\` at the SD card root to install \`/switch/wiliwili-plus/wiliwili-plus.nro\`. CI verifies the NRO and its checksum. Console acceptance gates remain separate.
+          - **Switch 2** — extract \`wiliwili-switch2-sd.zip\` at the SD card root to install \`/switch/wiliwili/wiliwili.nro\`. CI verifies the NRO and its checksum. Console acceptance gates remain separate.
           - **Xbox / Windows UWP (x64)** — extract \`wiliwili-uwp-X64.zip\` for sideloading. The ZIP includes the app package and any certificate and dependencies produced by MSBuild.
           - **Other platforms** — choose the package for your OS, architecture and renderer.
           - See \`SHA256SUMS\` for checksums and [Actions run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for build logs.

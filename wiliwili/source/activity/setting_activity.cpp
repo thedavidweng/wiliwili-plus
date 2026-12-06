@@ -294,7 +294,7 @@ void SettingActivity::onContentAvailable() {
 #endif
     );
 #ifdef __SWITCH2__
-    labelAboutTitle->setText("wiliwili-plus");
+    labelAboutTitle->setText("wiliwili");
     labelAboutRepo->setText("https://github.com/thedavidweng/wiliwili-plus");
     qrAbout->setImageFromQRContent("https://github.com/thedavidweng/wiliwili-plus");
     {
