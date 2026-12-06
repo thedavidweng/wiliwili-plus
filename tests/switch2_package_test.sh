@@ -20,6 +20,13 @@ with open(os.path.join(build_dir, "wiliwili.map"), "w", encoding="utf-8") as f:
     f.write("Archive member included\n")
 PYEOF
 
+mkdir -p "$tmp_dir/dist"
+for stale in \
+    wiliwili-plus.nro wiliwili-plus-sd.zip wiliwili-plus-debug-symbols.tar.gz \
+    wiliwili-NS2.nro wiliwili-NS2-sd.zip wiliwili-NS2-debug-symbols.tar.gz; do
+    echo stale >"$tmp_dir/dist/$stale"
+done
+
 sh "$repo_root/scripts/switch2/package-release.sh" "$tmp_dir/build" "$tmp_dir/dist" --audit-passed
 
 python3 - "$tmp_dir/build" "$tmp_dir/dist" <<'PYEOF'
@@ -92,6 +99,16 @@ expected_files = {
 assert set(seen.keys()) == expected_files, f"unexpected SHA256SUMS keys: {seen.keys()}"
 for fname, digest in seen.items():
     assert digest == sha256_file(os.path.join(dist_dir, fname)), f"hash mismatch for {fname}"
+
+for stale in [
+    "wiliwili-plus.nro",
+    "wiliwili-plus-sd.zip",
+    "wiliwili-plus-debug-symbols.tar.gz",
+    "wiliwili-NS2.nro",
+    "wiliwili-NS2-sd.zip",
+    "wiliwili-NS2-debug-symbols.tar.gz",
+]:
+    assert not os.path.exists(os.path.join(dist_dir, stale)), f"stale artifact remains: {stale}"
 
 print("switch2_release_package passed")
 PYEOF

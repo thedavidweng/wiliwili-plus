@@ -47,6 +47,12 @@ rm -f \
     "$out_dir/wiliwili.nro" \
     "$out_dir/wiliwili-switch2-sd.zip" \
     "$out_dir/wiliwili-switch2-debug-symbols.tar.gz" \
+    "$out_dir/wiliwili-plus.nro" \
+    "$out_dir/wiliwili-plus-sd.zip" \
+    "$out_dir/wiliwili-plus-debug-symbols.tar.gz" \
+    "$out_dir/wiliwili-NS2.nro" \
+    "$out_dir/wiliwili-NS2-sd.zip" \
+    "$out_dir/wiliwili-NS2-debug-symbols.tar.gz" \
     "$out_dir/BUILDINFO.json" \
     "$out_dir/SHA256SUMS"
 
