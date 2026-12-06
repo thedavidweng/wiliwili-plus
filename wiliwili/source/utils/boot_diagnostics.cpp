@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 
 #include <cstdio>
+#include <dirent.h>
 #include <mutex>
 #endif
 
@@ -19,6 +20,56 @@ bool isContinuationByte(char value) { return (static_cast<unsigned char>(value) 
 
 #if defined(__SWITCH2__)
 constexpr size_t BOOT_LOG_MAX_BYTES = 64 * 1024;
+
+bool pathExists(const char* path) {
+    struct stat info {};
+    return stat(path, &info) == 0;
+}
+
+bool directoryExists(const char* path) {
+    struct stat info {};
+    return stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+}
+
+bool directoryIsEmpty(const char* path) {
+    DIR* dir = opendir(path);
+    if (dir == nullptr) return false;
+
+    bool empty = true;
+    while (struct dirent* entry = readdir(dir)) {
+        const std::string name = entry->d_name;
+        if (name != "." && name != "..") {
+            empty = false;
+            break;
+        }
+    }
+    closedir(dir);
+    return empty;
+}
+
+// Move one legacy Switch 2 configuration root into the canonical wiliwili
+// directory. rename(2) is atomic on the SD card and never merges into an
+// existing target; when both legacy roots exist the newer wiliwili-plus root
+// wins and the older NS2 root is left untouched for the user to inspect.
+std::string migrateSwitch2ConfigDir() {
+    const bool canonicalExists      = pathExists(CONFIG_DIR_SWITCH2);
+    const bool canonicalIsDirectory = directoryExists(CONFIG_DIR_SWITCH2);
+    const bool canonicalHasData =
+        canonicalExists && (!canonicalIsDirectory || !directoryIsEmpty(CONFIG_DIR_SWITCH2));
+    const bool plusExists = directoryExists(CONFIG_DIR_SWITCH2_LEGACY);
+    const bool ns2Exists  = directoryExists(CONFIG_DIR_SWITCH2_LEGACY_NS2);
+    const auto action     = chooseSwitch2ConfigMigration(canonicalHasData, plusExists, ns2Exists);
+    if (action == Switch2ConfigMigration::none) return {};
+
+    const char* legacy = action == Switch2ConfigMigration::migratePlus ? CONFIG_DIR_SWITCH2_LEGACY
+                                                                        : CONFIG_DIR_SWITCH2_LEGACY_NS2;
+    if (rename(legacy, CONFIG_DIR_SWITCH2) == 0) {
+        std::string note = std::string{"migrated "} + legacy + " to " + CONFIG_DIR_SWITCH2;
+        if (plusExists && ns2Exists) note += std::string{"; preserved "} + CONFIG_DIR_SWITCH2_LEGACY_NS2;
+        return note;
+    }
+    return std::string{"could not migrate "} + legacy + "; legacy data left in place";
+}
 
 void createParentDirectory(const std::string& path) {
     const size_t slash = path.find_last_of('/');
@@ -155,6 +206,18 @@ std::string bootLogPath(const char* platformId) {
 
 void bootNote(const std::string& stage, const std::string& detail) {
 #if defined(__SWITCH2__)
+    // Migrate before the first log write creates the canonical directory. The
+    // recursive note is safe because migrationLogged is set before the nested
+    // call, and call_once makes the migration itself run exactly once.
+    static std::once_flag migrationOnce;
+    static std::string migrationNote;
+    static bool migrationLogged = false;
+    std::call_once(migrationOnce, [] { migrationNote = migrateSwitch2ConfigDir(); });
+    if (!migrationLogged && !migrationNote.empty()) {
+        migrationLogged = true;
+        bootNote("config", migrationNote);
+    }
+
     // Only the Switch 2 port keeps a boot log: it is the port that can fail
     // before there is a window to read an error from.
     const std::string path = bootLogPath(PLATFORM_ID);

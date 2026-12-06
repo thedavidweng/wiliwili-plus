@@ -26,7 +26,7 @@ All host tests use sanitized representative fixtures with zero live `Session` co
 
 - **No bypasses:** Membership (`10403`), charging-exclusive (`87007`/`87008`), and regional restrictions are surfaced as clear status dialogs and never bypassed.
 - **TLS Verification:** `SettingItem::TLS_VERIFY` defaults to `1` (`true`) on Switch 2 (`wili::tlsVerifyDefaultForPlatform("switch2")`).
-- **Session Isolation:** Cookies and `refresh_token` reside exclusively in `/config/wiliwili-plus/wiliwili_config.json` on Switch 2, isolated from Switch 1 `/config/wiliwili/`.
+- **Session Isolation:** Cookies and `refresh_token` reside in `/config/wiliwili/wiliwili_config.json` on Switch 2. Legacy `/config/wiliwili-plus/` or `/config/wiliwili-ns2/` data is migrated only when the canonical directory does not already exist or is empty.
 - **Manual Authenticated Console Checklist (`#12` / `#18`, requires hardware after G1/G2):**
   1. Launch on console -> scan QR code in Mine tab -> verify profile & avatar load and `wiliwili_config.json` saves session.
   2. Restart app -> verify persistent signed-in state across History / Collections / Dynamic / Watch Later.

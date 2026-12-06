@@ -2,7 +2,7 @@
 // Run by ctest as the boot_diagnostics case.
 //
 // The expected values are the device visible contracts of issue #3: Switch 2
-// keeps its settings in /config/wiliwili-plus, sends no telemetry, and a driver
+// uses the canonical /config/wiliwili product directory, sends no telemetry, and a driver
 // string can never break the one-line-per-note format of boot.log.
 
 #include <string>
@@ -20,13 +20,13 @@ using test_check::failures;
 std::string read_source(const std::string& relative) { return test_check::readSource(relative); }
 
 void check_config_namespaces() {
-    // Switch 2 must never share a directory with Switch 1: a Switch 1 install
-    // on the same SD card stays untouched.
-    CHECK_EQ(wili::configDirForPlatform("switch2"), "/config/wiliwili-plus");
+    // Switch 2 adopts the canonical product directory. Switch 1 and Switch 2
+    // builds are not meant to coexist on one SD installation.
+    CHECK_EQ(wili::configDirForPlatform("switch2"), "/config/wiliwili");
     CHECK_EQ(wili::configDirForPlatform("switch"), "/config/wiliwili");
     CHECK_EQ(wili::configDirForPlatform("psv"), "ux0:/data/wiliwili");
     CHECK_EQ(wili::configDirForPlatform("ps4"), "/data/wiliwili");
-    CHECK(wili::configDirForPlatform("switch2") != wili::configDirForPlatform("switch"));
+    CHECK(wili::configDirForPlatform("switch2") == wili::configDirForPlatform("switch"));
     CHECK(wili::configDirForPlatform("switch2").rfind("/config/", 0) == 0);
 
     // The desktop ports derive their directory from the environment instead.
@@ -34,10 +34,18 @@ void check_config_namespaces() {
     CHECK(wili::configDirForPlatform("ios").empty());
     CHECK(wili::configDirForPlatform(nullptr).empty());
 
-    // boot.log lives next to the settings, in the same isolated directory.
-    CHECK_EQ(wili::bootLogPath("switch2"), "/config/wiliwili-plus/boot.log");
+    // boot.log lives next to the settings, in the same product directory.
+    CHECK_EQ(wili::bootLogPath("switch2"), "/config/wiliwili/boot.log");
     CHECK_EQ(wili::bootLogPath("switch"), "/config/wiliwili/boot.log");
     CHECK(wili::bootLogPath("desktop").empty());
+
+    using wili::Switch2ConfigMigration;
+    CHECK(wili::chooseSwitch2ConfigMigration(false, true, false) == Switch2ConfigMigration::migratePlus);
+    CHECK(wili::chooseSwitch2ConfigMigration(false, false, true) == Switch2ConfigMigration::migrateNs2);
+    // wiliwili-plus is the newer legacy format; the older NS2 directory is preserved.
+    CHECK(wili::chooseSwitch2ConfigMigration(false, true, true) == Switch2ConfigMigration::migratePlus);
+    CHECK(wili::chooseSwitch2ConfigMigration(true, true, true) == Switch2ConfigMigration::none);
+    CHECK(wili::chooseSwitch2ConfigMigration(false, false, false) == Switch2ConfigMigration::none);
 }
 
 void check_telemetry() {

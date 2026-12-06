@@ -10,7 +10,7 @@ dist=$(cd "$2" && pwd -P)
     cd "$artifacts/wiliwili-plus"
     sha256sum -c SHA256SUMS
 )
-cp "$artifacts/wiliwili-plus/"{wiliwili-plus.nro,wiliwili-plus-sd.zip,wiliwili-plus-debug-symbols.tar.gz,BUILDINFO.json} "$dist/"
+cp "$artifacts/wiliwili-plus/"{wiliwili.nro,wiliwili-switch2-sd.zip,wiliwili-switch2-debug-symbols.tar.gz,BUILDINFO.json} "$dist/"
 
 # Keep the app, dependency packages and public certificate together.
 uwp="$artifacts/wiliwili-uwp-X64"

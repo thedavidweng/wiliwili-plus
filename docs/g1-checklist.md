@@ -16,7 +16,7 @@ G1 on that evidence (`docs/adr/0004-device-gates-not-ci.md`).
 | Field | Value |
 |---|---|
 | Commit SHA | |
-| `wiliwili-plus.nro` SHA-256 | |
+| `wiliwili.nro` SHA-256 | |
 | Switch 2 model | |
 | Firmware version | |
 | kaiHEN / launcher version | |
@@ -25,10 +25,10 @@ G1 on that evidence (`docs/adr/0004-device-gates-not-ci.md`).
 | Controller setup | Joy-Con 2 left + right attached, slide/bare mode |
 | Audio output | console speakers / TV / headphones |
 | Network | Wi-Fi SSID band or Ethernet |
-| `boot.log` from `/config/wiliwili-plus/boot.log` | attached |
+| `boot.log` from `/config/wiliwili/boot.log` | attached |
 
 ```sh
-sha256sum build/switch2-release/wiliwili-plus.nro      # or shasum -a 256
+sha256sum build/switch2-release/wiliwili-plus.nro      # build output; installed as wiliwili.nro
 ```
 
 ## 2. Deploy
@@ -40,11 +40,11 @@ scripts/switch2/build.sh audit        # must end with "Switch 2 artifact audit p
 ```
 
 Copy `build/switch2-release/wiliwili-plus.nro` to the SD card as
-`/switch/wiliwili-plus/wiliwili-plus.nro` and start it from kaiHEN's Homebrew
+`/switch/wiliwili/wiliwili.nro` and start it from kaiHEN's Homebrew
 Menu. Keep `wiliwili-plus.elf` for symbol lookups. Settings and `boot.log` live
-in `/config/wiliwili-plus/`.
+in `/config/wiliwili/`.
 
-Before the first run, move `/config/wiliwili-plus/` aside if this is not a fresh
+Before the first run, move `/config/wiliwili/` aside if this is not a fresh
 install: an old `wiliwili_config.json` wins over any new default, including
 `tls_verify`.
 
@@ -77,7 +77,7 @@ Mark every row. Detail follows the table.
 
 | # | Item | Result | Evidence |
 |---|---|---|---|
-| 1 | NRO launches from kaiHEN into Borealis, native 1080p handheld, `/config/wiliwili-plus` used, GPU/display facts logged | | `boot.log`, photo |
+| 1 | NRO launches from kaiHEN into Borealis, native 1080p handheld, `/config/wiliwili` used, GPU/display facts logged | | `boot.log`, photo |
 | 2 | Controller navigation accurate in handheld and docked | | photo/video |
 | 3 | Touch mapping accurate in handheld and docked (no offset) | | video |
 | 4 | Joy-Con 2 mouse: engagement, cursor scale, click, hover, stick-wheel scroll, drag | | video, left and right |

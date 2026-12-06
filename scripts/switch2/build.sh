@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the Switch 2 toolchain image and the NS2 NRO inside it.
 #
-#   scripts/switch2/build.sh image       build wiliwili-ns2-toolchain:local
+#   scripts/switch2/build.sh image       build wiliwili-switch2-toolchain:local
 #   scripts/switch2/build.sh configure   cmake --preset switch2-release
 #   scripts/switch2/build.sh build       cmake --build --preset switch2-release
 #   scripts/switch2/build.sh audit       audit the NRO, RomFS and linker map
@@ -13,7 +13,7 @@
 set -eu
 
 root="$(cd "$(dirname "$0")/../.." && pwd -P)"
-image="${WILIWILI_SWITCH2_IMAGE:-wiliwili-ns2-toolchain:local}"
+image="${WILIWILI_SWITCH2_IMAGE:-wiliwili-switch2-toolchain:local}"
 
 run() {
     docker run --rm -e WILIWILI_SWITCH2_JOBS="${WILIWILI_SWITCH2_JOBS:-}" \

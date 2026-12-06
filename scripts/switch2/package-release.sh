@@ -44,13 +44,19 @@ command -v python3 >/dev/null 2>&1 || { echo "error: python3 is required" >&2; e
 
 mkdir -p "$out_dir"
 rm -f \
+    "$out_dir/wiliwili.nro" \
+    "$out_dir/wiliwili-switch2-sd.zip" \
+    "$out_dir/wiliwili-switch2-debug-symbols.tar.gz" \
     "$out_dir/wiliwili-plus.nro" \
     "$out_dir/wiliwili-plus-sd.zip" \
     "$out_dir/wiliwili-plus-debug-symbols.tar.gz" \
+    "$out_dir/wiliwili-NS2.nro" \
+    "$out_dir/wiliwili-NS2-sd.zip" \
+    "$out_dir/wiliwili-NS2-debug-symbols.tar.gz" \
     "$out_dir/BUILDINFO.json" \
     "$out_dir/SHA256SUMS"
 
-cp "$nro" "$out_dir/wiliwili-plus.nro"
+cp "$nro" "$out_dir/wiliwili.nro"
 
 git_commit="$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || echo "unknown")"
 git_describe="$(git -C "$repo_root" describe --tags --always --dirty 2>/dev/null || echo "unknown")"
@@ -72,8 +78,8 @@ nro_src = os.path.join(build_dir, "wiliwili-plus.nro")
 elf_src = os.path.join(build_dir, "wiliwili-plus.elf")
 map_src = os.path.join(build_dir, "wiliwili.map")
 
-sd_zip_out = os.path.join(out_dir, "wiliwili-plus-sd.zip")
-dbg_tar_out = os.path.join(out_dir, "wiliwili-plus-debug-symbols.tar.gz")
+sd_zip_out = os.path.join(out_dir, "wiliwili-switch2-sd.zip")
+dbg_tar_out = os.path.join(out_dir, "wiliwili-switch2-debug-symbols.tar.gz")
 buildinfo_out = os.path.join(out_dir, "BUILDINFO.json")
 sha_out = os.path.join(out_dir, "SHA256SUMS")
 
@@ -86,12 +92,12 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-# 1. SD archive: switch/wiliwili-plus/wiliwili-plus.nro
+# 1. SD archive: canonical on-device path switch/wiliwili/wiliwili.nro
 with open(nro_src, "rb") as f:
     nro_bytes = f.read()
 
 with zipfile.ZipFile(sd_zip_out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-    zi = zipfile.ZipInfo("switch/wiliwili-plus/wiliwili-plus.nro", date_time=(2026, 1, 1, 0, 0, 0))
+    zi = zipfile.ZipInfo("switch/wiliwili/wiliwili.nro", date_time=(2026, 1, 1, 0, 0, 0))
     zi.create_system = 3  # Unix permissions
     zi.external_attr = (stat.S_IFREG | 0o644) << 16
     zf.writestr(zi, nro_bytes)
@@ -107,7 +113,7 @@ def clean_tarinfo(ti):
 
 
 with tarfile.open(dbg_tar_out, "w:gz", compresslevel=6) as tf:
-    tf.add(elf_src, arcname="wiliwili-plus.elf", filter=clean_tarinfo)
+    tf.add(elf_src, arcname="wiliwili-switch2.elf", filter=clean_tarinfo)
     if os.path.isfile(map_src):
         tf.add(map_src, arcname="wiliwili.map", filter=clean_tarinfo)
 
@@ -117,9 +123,9 @@ with open(upstream_path, "r", encoding="utf-8") as f:
 
 sw2 = upstream.get("switch2_toolchain", {})
 artifacts = [
-    "wiliwili-plus.nro",
-    "wiliwili-plus-sd.zip",
-    "wiliwili-plus-debug-symbols.tar.gz",
+    "wiliwili.nro",
+    "wiliwili-switch2-sd.zip",
+    "wiliwili-switch2-debug-symbols.tar.gz",
 ]
 files_meta = {}
 for name in artifacts:
@@ -131,7 +137,11 @@ for name in artifacts:
 
 buildinfo = {
     "project": "wiliwili-plus",
-    "artifact": "wiliwili-plus.nro",
+    "product": "wiliwili",
+    "platform": "switch2",
+    "artifact": "wiliwili.nro",
+    "install_path": "switch/wiliwili/wiliwili.nro",
+    "config_path": "/config/wiliwili",
     "audit_passed": audit_passed,
     "git": {
         "commit": git_commit,

@@ -321,9 +321,10 @@ elseif (PLATFORM_SWITCH)
         string(SUBSTRING ${GIT_TAG_VERSION} 1 -1 APP_VERSION)
     endif ()
     if (PLATFORM_SWITCH2)
-        # wiliwili-plus.nro, with the unstripped wiliwili-plus.elf next to it.
+        # The build target keeps the fork/platform label; the on-device NACP
+        # product name is plain wiliwili.
         set(APP_ARTIFACT_NAME wiliwili-plus)
-        set(APP_TITLE wiliwili-plus)
+        set(APP_TITLE wiliwili)
         set(APP_AUTHOR "thedavidweng (NS2), xfangfang and contributors")
     else ()
         set(APP_ARTIFACT_NAME ${PROJECT_NAME})

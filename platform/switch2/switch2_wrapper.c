@@ -92,8 +92,8 @@ void wiliwili_boot_panic(const char* reason) {
     wiliwili_boot_note("panic", reason != nullptr ? reason : "unknown boot failure");
 
     consoleInit(NULL);
-    printf("\nwiliwili-plus could not start.\n\n%s\n\n", reason != nullptr ? reason : "unknown boot failure");
-    printf("A copy of this message is in /config/wiliwili-plus/boot.log\n\n");
+    printf("\nwiliwili could not start.\n\n%s\n\n", reason != nullptr ? reason : "unknown boot failure");
+    printf("A copy of this message is in /config/wiliwili/boot.log\n\n");
     printf("Press + to close.\n\n");
     consoleUpdate(NULL);
 

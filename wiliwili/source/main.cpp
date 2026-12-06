@@ -57,7 +57,7 @@ int run(int argc, char* argv[]) {
         }
     }
 
-    wili::bootNote("main", "wiliwili-plus booting");
+    wili::bootNote("main", "wiliwili booting");
 #ifdef __SWITCH2__
     wili::PerfDiagnostics::instance().setEnabled(true);
 #endif
