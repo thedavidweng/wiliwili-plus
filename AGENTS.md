@@ -190,7 +190,7 @@ Default hardware decode: Switch and PSV-GXM (`BOREALIS_USE_GXM`) → `"auto"`, P
 | Platform | Path |
 |---|---|
 | Nintendo Switch | `/config/wiliwili/` |
-| Nintendo Switch 2 | `/config/wiliwili/` (canonical product data; legacy `wiliwili-plus`/`wiliwili-ns2` directories migrate when the target is absent) |
+| Nintendo Switch 2 | `/config/wiliwili/` (canonical product data; legacy `wiliwili-plus`/`wiliwili-ns2` directories migrate when the target is absent or empty) |
 | PS4 | `/data/wiliwili/` |
 | PSVita | `ux0:/data/wiliwili/` |
 | macOS (release) | `~/Library/Application Support/wiliwili/` |
@@ -244,7 +244,7 @@ platform, input, keyboard and font backends and its `userAppInit` entry point, s
 `boot.log` live in the canonical `/config/wiliwili/`. Switch 1 and Switch 2 builds
 are not meant to coexist on one SD installation. First launch migrates legacy
 `/config/wiliwili-plus/` or `/config/wiliwili-ns2/` only when the canonical
-directory does not exist; existing canonical data is never merged or overwritten.
+directory does not exist or is empty; existing canonical data is never merged or overwritten.
 
 ### Nintendo Switch (Docker, recommended)
 ```sh

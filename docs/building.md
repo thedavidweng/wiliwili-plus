@@ -228,10 +228,10 @@ label. Launch **wiliwili** from the Homebrew Menu. The app follows the
 
 Settings, themes, custom fonts and `boot.log` live in `/config/wiliwili/`. On
 first launch the Switch 2 build migrates one legacy directory when the canonical
-one does not exist: `/config/wiliwili-plus/` first, otherwise
+one does not exist or is empty: `/config/wiliwili-plus/` first, otherwise
 `/config/wiliwili-ns2/`. If both legacy directories exist, the newer
 `wiliwili-plus` directory is migrated and the NS2 one is left untouched. If
-`/config/wiliwili/` already exists, nothing is merged, overwritten or deleted;
+`/config/wiliwili/` already has data, nothing is merged, overwritten or deleted;
 reconcile old copies manually before removing them.
 
 The SD archive intentionally uses the same path an upstream Switch 1 install

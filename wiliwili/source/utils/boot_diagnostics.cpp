@@ -26,6 +26,11 @@ bool pathExists(const char* path) {
     return stat(path, &info) == 0;
 }
 
+bool directoryExists(const char* path) {
+    struct stat info {};
+    return stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+}
+
 bool directoryIsEmpty(const char* path) {
     DIR* dir = opendir(path);
     if (dir == nullptr) return false;
@@ -47,11 +52,12 @@ bool directoryIsEmpty(const char* path) {
 // existing target; when both legacy roots exist the newer wiliwili-plus root
 // wins and the older NS2 root is left untouched for the user to inspect.
 std::string migrateSwitch2ConfigDir() {
-    const bool canonicalExists = pathExists(CONFIG_DIR_SWITCH2);
+    const bool canonicalExists      = pathExists(CONFIG_DIR_SWITCH2);
+    const bool canonicalIsDirectory = directoryExists(CONFIG_DIR_SWITCH2);
     const bool canonicalHasData =
-        canonicalExists && !directoryIsEmpty(CONFIG_DIR_SWITCH2);
-    const bool plusExists = pathExists(CONFIG_DIR_SWITCH2_LEGACY);
-    const bool ns2Exists  = pathExists(CONFIG_DIR_SWITCH2_LEGACY_NS2);
+        canonicalExists && (!canonicalIsDirectory || !directoryIsEmpty(CONFIG_DIR_SWITCH2));
+    const bool plusExists = directoryExists(CONFIG_DIR_SWITCH2_LEGACY);
+    const bool ns2Exists  = directoryExists(CONFIG_DIR_SWITCH2_LEGACY_NS2);
     const auto action     = chooseSwitch2ConfigMigration(canonicalHasData, plusExists, ns2Exists);
     if (action == Switch2ConfigMigration::none) return {};
 

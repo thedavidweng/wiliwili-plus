@@ -32,7 +32,7 @@ enum class Switch2ConfigMigration {
 };
 
 // Decide which legacy Switch 2 config directory can move to the canonical
-// /config/wiliwili. wiliwili-plus is the newer generation, so it wins when
+// /config/wiliwili. The first argument means an existing non-empty canonical root. wiliwili-plus is the newer generation, so it wins when
 // both legacy directories exist; the other directory is left untouched.
 constexpr Switch2ConfigMigration chooseSwitch2ConfigMigration(bool canonicalExists, bool plusExists,
                                                               bool ns2Exists) {

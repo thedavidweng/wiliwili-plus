@@ -19,7 +19,7 @@ This page tracks the implemented Switch 2 architecture, current verification sco
 - Product/NACP title: `wiliwili`; repository and stable KaiUpdater package id: `wiliwili-plus`.
 - Canonical install: `/switch/wiliwili/wiliwili.nro`; canonical data: `/config/wiliwili/`.
 - Release platform labels use `switch2` in archive names (`wiliwili-switch2-sd.zip`, `wiliwili-switch2-debug-symbols.tar.gz`); the bare NRO asset is canonical `wiliwili.nro`.
-- First launch migrates `/config/wiliwili-plus/` or `/config/wiliwili-ns2/` only when `/config/wiliwili/` does not exist. If both legacy roots exist, `wiliwili-plus` wins and `wiliwili-ns2` remains untouched. Existing canonical data is never merged, overwritten or deleted.
+- First launch migrates `/config/wiliwili-plus/` or `/config/wiliwili-ns2/` only when `/config/wiliwili/` does not exist or is empty. If both legacy roots exist, `wiliwili-plus` wins and `wiliwili-ns2` remains untouched. Existing canonical data is never merged, overwritten or deleted.
 
 ## Pending Real-Console Acceptance Gates
 
