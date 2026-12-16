@@ -85,7 +85,8 @@ target_compile_definitions(wiliwili_danmaku_test PRIVATE
 add_test(NAME danmaku_motion COMMAND wiliwili_danmaku_test)
 
 # Playback recovery, opt-in p50/p95/p99 performance diagnostics, DASH track
-# selection, and MPVCore GLES renderer invariants (#7, #8, #9).
+# selection, stable-CDN ordering, the audio stall detector, and MPVCore GLES
+# renderer invariants (#7, #8, #9).
 add_executable(wiliwili_mpv_core_test
         mpv_core_test.cpp
         ${PROJECT_SOURCE_DIR}/wiliwili/source/utils/perf_diagnostics.cpp)
