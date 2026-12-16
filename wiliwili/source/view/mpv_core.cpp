@@ -5,9 +5,11 @@
 #include <cstdlib>
 #include <clocale>
 #include <cmath>
+#include <optional>
 #include <pystring.h>
 #include <borealis/core/thread.hpp>
 #include <borealis/core/application.hpp>
+#include <borealis/core/i18n.hpp>
 #include <borealis/core/time.hpp>
 
 #include "utils/config_helper.hpp"
@@ -17,6 +19,8 @@
 #include "utils/perf_diagnostics.hpp"
 #include "utils/platform_api.h"
 #include "view/mpv_core.hpp"
+
+using namespace brls::literals;
 
 #ifdef MPV_BUNDLE_DLL
 mpvSetOptionStringFunc mpvSetOptionString;
@@ -436,6 +440,7 @@ void MPVCore::init() {
     check_error(mpvObserveProperty(mpv, 19, "saturation", MPV_FORMAT_DOUBLE));
     check_error(mpvObserveProperty(mpv, 20, "gamma", MPV_FORMAT_DOUBLE));
     check_error(mpvObserveProperty(mpv, 21, "hue", MPV_FORMAT_DOUBLE));
+    check_error(mpvObserveProperty(mpv, 22, "audio-pts", MPV_FORMAT_DOUBLE));
 
     // init renderer params
 #ifdef MPV_SW_RENDER
@@ -950,7 +955,7 @@ void MPVCore::eventMainLoop() {
                     brls::Logger::verbose("{}: {}", log->prefix, log->text);
                 }
             } break;
-            case MPV_EVENT_FILE_LOADED:
+            case MPV_EVENT_FILE_LOADED: {
                 brls::Logger::info("========> MPV_EVENT_FILE_LOADED");
 #ifdef __SWITCH2__
                 if (wili::PerfDiagnostics::instance().isEnabled()) {
@@ -967,6 +972,10 @@ void MPVCore::eventMainLoop() {
                 // 发布一次进度更新事件，避免进度条在0秒时没有进度更新
                 video_progress = 0;
                 mpvCoreEvent.fire(MpvEventEnum::UPDATE_PROGRESS);
+
+                audioStallDetector.reset();
+                audioFailedHintShown = false;
+
                 // 移除其他备用链接
                 command_async("playlist-clear");
 
@@ -978,6 +987,7 @@ void MPVCore::eventMainLoop() {
                     this->pause();
                 }
                 break;
+            }
             case MPV_EVENT_START_FILE:
                 // event 6: 开始加载文件
                 brls::Logger::info("========> MPV_EVENT_START_FILE");
@@ -1088,6 +1098,11 @@ void MPVCore::eventMainLoop() {
                                     this->pause();
                                 }
                             }
+
+                            if (expectsAudio &&
+                                audioStallDetector.update(playback_time, audio_pts, video_paused, video_seeking,
+                                                          video_paused_for_cache, duration))
+                                failoverAudio();
                         }
 
                         break;
@@ -1108,7 +1123,8 @@ void MPVCore::eventMainLoop() {
                         // 发生了缓存等待
                         if (!data) break;
 
-                        if (*(int *)data) {
+                        video_paused_for_cache = *(int*)data;
+                        if (video_paused_for_cache) {
                             brls::Logger::info("========> VIDEO PAUSED FOR CACHE");
                             mpvCoreEvent.fire(MpvEventEnum::LOADING_START);
                         } else {
@@ -1210,6 +1226,9 @@ void MPVCore::eventMainLoop() {
                     case 21:
                         if (data) video_hue = *(double *)data;
                         break;
+                    case 22:
+                        audio_pts = data ? std::optional<double>(*(double*)data) : std::nullopt;
+                        break;
                     default:
                         break;
                 }
@@ -1237,6 +1256,12 @@ void MPVCore::reset() {
     setFrameSize(rect);
 }
 
+void MPVCore::setAudioCandidates(const std::vector<std::string>& urls) {
+    expectsAudio = !urls.empty();
+    audioCandidates.clear();
+    if (urls.size() > 1) audioCandidates.assign(urls.begin() + 1, urls.end());
+}
+
 void MPVCore::setUrl(const std::string &url, const std::string &extra, const std::string &method) {
     brls::Logger::debug("{} Url: {}, extra: {}", method, url, extra);
 #if defined(__SWITCH2__)
@@ -1244,6 +1269,7 @@ void MPVCore::setUrl(const std::string &url, const std::string &extra, const std
     // and the socket state are what a silent failure is caused by.
     wiliwili_pre_playback_probe();
 #endif
+    if (method == "replace") setAudioCandidates({});
     if (extra.empty()) {
         command_async("loadfile", url, method);
     } else {
@@ -1413,6 +1439,24 @@ std::unordered_map<std::string, mpv_node> MPVCore::getNodeMap(const std::string 
     }
     mpvFreeNodeContents(&node);
     return nodeMap;
+}
+
+void MPVCore::failoverAudio() {
+    if (audioCandidates.empty()) {
+        showAudioFailedHint();
+        return;
+    }
+    std::string url = audioCandidates.front();
+    audioCandidates.pop_front();
+    command_async("audio-add", url, "select");
+    brls::Logger::warning("Audio stalled, trying backup audio ({} remaining)", audioCandidates.size());
+    audioStallDetector.reset();
+}
+
+void MPVCore::showAudioFailedHint() {
+    if (audioFailedHintShown) return;
+    audioFailedHintShown = true;
+    brls::Application::notify("wiliwili/player/audio_failed"_i18n);
 }
 
 double MPVCore::getPlaybackTime() const { return playback_time; }
