@@ -13,6 +13,7 @@
 #include "fragment/player_collection.hpp"
 #include "fragment/player_coin.hpp"
 #include "fragment/player_single_comment.hpp"
+#include "utils/cdn_order.hpp"
 #include "utils/config_helper.hpp"
 #include "utils/dash_selector.hpp"
 #include "utils/dialog_helper.hpp"
@@ -651,7 +652,12 @@ void BasePlayerActivity::onVideoPlayUrl(const bilibili::VideoUrlResult& result) 
                                 selection.video.codecid, selection.audio.id);
         }
 
-        // 给播放器设置链接
+        // 给播放器设置链接，优先使用更稳定的 CDN 节点
+        std::vector<std::string> videos;
+        videos.emplace_back(selection.video.base_url);
+        videos.insert(videos.end(), selection.video.backup_url.begin(), selection.video.backup_url.end());
+        videos            = wiliwili::preferStableCdn(videos);
+        const auto audios = wiliwili::preferStableCdn(selection.audioUrls);
         bool usedMultiCdn = false;
         if (ProgramConfig::instance().getBoolOption(SettingItem::PLAYER_MULTI_CDN)) {
             auto& proxy = wili::multicdn::MultiCdnProxy::instance();
@@ -678,34 +684,29 @@ void BasePlayerActivity::onVideoPlayUrl(const bilibili::VideoUrlResult& result) 
 
                 const std::string videoKey =
                     videoDetailResult.aid > 0 ? std::to_string(videoDetailResult.aid) : selection.video.base_url;
-                std::vector<std::string> videoUrls;
-                videoUrls.push_back(selection.video.base_url);
-                videoUrls.insert(videoUrls.end(), selection.video.backup_url.begin(), selection.video.backup_url.end());
-
                 const std::string videoFileKey = videoKey + ":v:" + std::to_string(selection.video.id) + ":" +
                                                  std::to_string(selection.video.codecid);
-                const std::string proxyVideoUrl = proxy.registerTrack(
-                    videoKey, videoFileKey, videoUrls, learnedHosts, cdnMode,
-                    static_cast<uint64_t>(selection.video.bandwidth));
+                const std::string proxyVideoUrl =
+                    proxy.registerTrack(videoKey, videoFileKey, videos, learnedHosts, cdnMode,
+                                        static_cast<uint64_t>(selection.video.bandwidth));
 
                 std::vector<std::string> proxyAudioUrls;
-                if (selection.hasAudio && !selection.audioUrls.empty()) {
+                if (selection.hasAudio && !audios.empty()) {
                     const std::string audioFileKey = videoKey + ":a:" + std::to_string(selection.audio.id);
-                    const std::string proxyAudioUrl = proxy.registerTrack(
-                        videoKey, audioFileKey, selection.audioUrls, learnedHosts, cdnMode,
-                        static_cast<uint64_t>(selection.audio.bandwidth));
+                    const std::string proxyAudioUrl =
+                        proxy.registerTrack(videoKey, audioFileKey, audios, learnedHosts, cdnMode,
+                                            static_cast<uint64_t>(selection.audio.bandwidth));
                     if (!proxyAudioUrl.empty()) {
                         proxyAudioUrls.push_back(proxyAudioUrl);
                     } else {
-                        proxyAudioUrls = selection.audioUrls;
+                        proxyAudioUrls = audios;
                     }
                 }
 
                 if (!proxyVideoUrl.empty()) {
                     this->video->setUrl(proxyVideoUrl, start, end, proxyAudioUrls);
-                    this->video->setBackupUrl(selection.video.base_url, start, end, selection.audioUrls);
-                    for (const auto& backup_url : selection.video.backup_url) {
-                        this->video->setBackupUrl(backup_url, start, end, selection.audioUrls);
+                    for (const auto& url : videos) {
+                        this->video->setBackupUrl(url, start, end, audios);
                     }
                     usedMultiCdn = true;
                 }
@@ -713,11 +714,11 @@ void BasePlayerActivity::onVideoPlayUrl(const bilibili::VideoUrlResult& result) 
         }
 
         if (!usedMultiCdn) {
-            this->video->setUrl(selection.video.base_url, start, end, selection.audioUrls);
+            this->video->setUrl(videos[0], start, end, audios);
 
             // 设置备份视频链接
-            for (const auto& backup_url : selection.video.backup_url) {
-                this->video->setBackupUrl(backup_url, start, end, selection.audioUrls);
+            for (size_t i = 1; i < videos.size(); i++) {
+                this->video->setBackupUrl(videos[i], start, end, audios);
             }
         }
     } else {
