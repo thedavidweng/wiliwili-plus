@@ -2,6 +2,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "utils/audio_failover.hpp"
+#include "utils/cdn_order.hpp"
 #include "utils/dash_selector.hpp"
 #include "utils/perf_diagnostics.hpp"
 #include "utils/playback_recovery.hpp"
@@ -154,12 +156,76 @@ void check_mpv_renderer_invariants() {
     CHECK(mpv_cpp.find("if (drawWidth != this->mpv_fbo.w || drawHeight != this->mpv_fbo.h)") != std::string::npos);
 }
 
+// PCDN/P2P hosts (mcdn, szbdyd, bare IP, explicit port, os=mcdn|pcdn) go last;
+// regular CDN hosts keep their order.
+void check_cdn_order() {
+    const std::string normal1 = "https://upos-sz-mirror1.bilivideo.com/upgcxcode/video?os=upos";
+    const std::string normal2 = "https://upos-sz-mirror2.bilivideo.com/upgcxcode/video";
+    const std::string mcdn    = "https://cn-hk.mcdn.bilivideo.com/upgcxcode/video";
+    const std::string szbdyd  = "https://edge.szbdyd.com/upgcxcode/video";
+    const std::string ipPort  = "https://1.2.3.4:4483/v1/resource/video";
+    const std::string plainIp = "https://1.2.3.4/v1/resource/video";
+    const std::string osMcdn  = "https://upos-sz-mirror4.bilivideo.com/upgcxcode/video?foo=1&os=mcdn";
+    const std::string osPcdn  = "https://upos-sz-mirror6.bilivideo.com/video?OS=PCDN";
+    const std::string port    = "https://upos-sz-mirror5.bilivideo.com:4483/upgcxcode/video";
+
+    const std::vector<std::string> expected = {normal1, normal2, mcdn, szbdyd, ipPort, plainIp, osMcdn, osPcdn, port};
+    CHECK(wiliwili::preferStableCdn({mcdn, normal1, szbdyd, ipPort, normal2, plainIp, osMcdn, osPcdn, port}) ==
+          expected);
+
+    // Only an exact os=mcdn|pcdn parameter marks a PCDN URL.
+    for (const std::string stable : {"https://upos-sz-mirror7.bilivideo.com/video?xos=mcdn",
+                                     "https://upos-sz-mirror8.bilivideo.com/video?os=mcdnextra"}) {
+        CHECK(!wiliwili::isPcdnUrl(stable));
+    }
+}
+
+// Fires once after audio has been missing or behind for 1s of playback, never
+// while paused, seeking, buffering, or in the last 5s.
+void check_audio_failover() {
+    using wiliwili::AudioStallDetector;
+    {
+        AudioStallDetector d;
+        CHECK(!d.update(10.0, std::nullopt, false, false, false, 100.0));
+        CHECK(!d.update(10.5, std::nullopt, false, false, false, 100.0));
+        CHECK(d.update(11.0, std::nullopt, false, false, false, 100.0));
+        CHECK(!d.update(12.0, std::nullopt, false, false, false, 100.0));
+    }
+    {
+        AudioStallDetector d;
+        CHECK(!d.update(10.0, 8.0, false, false, false, 100.0));
+        CHECK(d.update(11.0, 9.0, false, false, false, 100.0));
+    }
+    {
+        AudioStallDetector d;
+        CHECK(!d.update(10.0, std::nullopt, true, false, false, 100.0));
+        CHECK(!d.update(11.0, std::nullopt, false, true, false, 100.0));
+        CHECK(!d.update(12.0, std::nullopt, false, false, true, 100.0));
+        CHECK(!d.update(13.0, std::nullopt, false, false, false, 100.0));
+        CHECK(d.update(14.0, std::nullopt, false, false, false, 100.0));
+    }
+    {
+        AudioStallDetector d;
+        CHECK(!d.update(95.0, std::nullopt, false, false, false, 100.0));
+        CHECK(!d.update(96.0, std::nullopt, false, false, false, 100.0));
+    }
+    {
+        AudioStallDetector d;
+        CHECK(!d.update(10.0, std::nullopt, false, false, false, 100.0));
+        CHECK(!d.update(11.0, 11.0, false, false, false, 100.0));
+        CHECK(!d.update(12.0, std::nullopt, false, false, false, 100.0));
+        CHECK(!d.update(13.0, 13.0, false, false, false, 100.0));
+    }
+}
+
 }  // namespace
 
 int main() {
     check_playback_recovery();
     check_perf_diagnostics();
     check_dash_selector();
+    check_cdn_order();
+    check_audio_failover();
     check_mpv_renderer_invariants();
 
     return test_check::report("all mpv_core and performance checks passed");
