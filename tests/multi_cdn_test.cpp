@@ -27,6 +27,13 @@ using TestSock = SOCKET;
 using TestSock = int;
 #endif
 
+// The proxy may close a connection early. Without this, the test server dies from SIGPIPE.
+#ifdef MSG_NOSIGNAL
+constexpr int kSendFlags = MSG_NOSIGNAL;
+#else
+constexpr int kSendFlags = 0;
+#endif
+
 #include "test_check.hpp"
 #include "utils/multi_cdn_candidates.hpp"
 #include "utils/multi_cdn_host_model.hpp"
@@ -125,6 +132,10 @@ private:
     }
 
     void serveOne(TestSock c) {
+#ifdef SO_NOSIGPIPE
+        int noSignal = 1;
+        ::setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &noSignal, sizeof(noSignal));
+#endif
         std::string req;
         char buf[2048];
         while (req.find("\r\n\r\n") == std::string::npos && req.size() < 8192) {
@@ -148,7 +159,7 @@ private:
             std::ostringstream oss;
             oss << "HTTP/1.1 " << cfg_.statusCode << " Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
             std::string h = oss.str();
-            ::send(c, h.data(), h.size(), 0);
+            ::send(c, h.data(), h.size(), kSendFlags);
             ::close(c);
             return;
         }
@@ -177,7 +188,7 @@ private:
             << "Content-Length: " << len << "\r\n"
             << "Connection: close\r\n\r\n";
         std::string hs = hdr.str();
-        ::send(c, hs.data(), hs.size(), 0);
+        ::send(c, hs.data(), hs.size(), kSendFlags);
 
         if (len > 0) {
             std::vector<uint8_t> body(cfg_.payload.begin() + rStart, cfg_.payload.begin() + rStart + len);
@@ -191,7 +202,7 @@ private:
                 if (!paused && cfg_.pauseAfter > 0 && sent < cfg_.pauseAfter) {
                     toSend = std::min(toSend, cfg_.pauseAfter - sent);
                 }
-                auto n = ::send(c, reinterpret_cast<const char*>(body.data() + sent), toSend, 0);
+                auto n = ::send(c, reinterpret_cast<const char*>(body.data() + sent), toSend, kSendFlags);
                 if (n <= 0) break;
                 sent += static_cast<size_t>(n);
                 if (!paused && cfg_.pauseAfter > 0 && sent >= cfg_.pauseAfter) {
@@ -386,11 +397,15 @@ void testLoopbackProxyStreamingAndIntegrity() {
 
     // 3. Integrity mismatch detection (two servers return different bytes -> aborts & trips circuit).
     proxy.resetStateForTests();
-    MockHttpServer corruptSrv(MockHttpServer::Config{206, 0, true, 128, false, 4096, 80, payload});
+    // Both servers send the corrupt byte, then pause, so neither download can end before the comparison.
+    MockHttpServer corruptSrv(MockHttpServer::Config{206, 0, true, 128, false, 4096, 1000, payload});
+    MockHttpServer goodSrv(MockHttpServer::Config{206, 0, false, 0, false, 4096, 1000, payload});
     CHECK(corruptSrv.start());
+    CHECK(goodSrv.start());
     std::string corruptUrl = "http://localhost:" + std::to_string(corruptSrv.port()) + "/media/corrupt.m4s";
+    std::string goodUrl = "http://127.0.0.1:" + std::to_string(goodSrv.port()) + "/media/corrupt.m4s";
     std::string integrityLocal =
-        proxy.registerTrack("vid2", "file2", {corruptUrl, fastUrl}, {}, CdnMode::Auto);
+        proxy.registerTrack("vid2", "file2", {corruptUrl, goodUrl}, {}, CdnMode::Auto);
     auto rBad = fetchViaCurl(integrityLocal, "0-65535");
     CHECK(rBad.status == 307 || rBad.body.size() < 65536);
     // Circuit breaker must remain open immediately after integrity mismatch -> next request returns 307.

@@ -10,12 +10,36 @@ on:
 permissions: {}
 
 concurrency:
-  group: host-ci-${{ github.ref }}
+  group: host-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # Find the pull request of a pushed commit.
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+      full: ${{ steps.changes.outputs.full }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: changes
+        uses: thedavidweng/.github/changes@205dc855d06e1dde491eb50989986c2417e95ca9 # v1.3.0
+        with:
+          full-paths: '^(platform|scripts)/switch2/|^library/|^cmake/|CMakeLists\.txt$|^CMakePresets\.json$|^\.gitmodules$'
+
   desktop-tests:
     name: Desktop Build & Host Tests
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 500M
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -30,11 +54,17 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build pkg-config libssl-dev libcurl4-openssl-dev libmpv-dev libwebp-dev \
+          sudo apt-get install -y ccache cmake ninja-build pkg-config libssl-dev libcurl4-openssl-dev libmpv-dev libwebp-dev \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libgl-dev libdbus-1-dev
 
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-desktop-${{ github.sha }}
+          restore-keys: ccache-desktop-
+
       - name: Configure desktop-release
-        run: cmake --preset desktop-release
+        run: cmake --preset desktop-release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build desktop-release
         run: cmake --build --preset desktop-release -j"$(nproc)"
@@ -72,6 +102,9 @@ jobs:
 
   switch2-nro:
     name: Switch 2 Release NRO & Audit
+    # The nightly release builds and audits the NRO from every new commit on main.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.full != 'false' }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
