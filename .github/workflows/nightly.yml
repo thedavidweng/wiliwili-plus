@@ -164,7 +164,8 @@ jobs:
 
   report:
     needs: [prepare, packages, uwp, switch2-nro, publish]
-    if: ${{ always() && github.event_name == 'schedule' }}
+    # A run that finds the release already published has built nothing, so it must not close the issue.
+    if: ${{ always() && github.event_name == 'schedule' && (needs.prepare.result != 'success' || needs.prepare.outputs.build == 'true') }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
