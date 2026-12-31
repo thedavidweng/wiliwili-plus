@@ -16,7 +16,7 @@ jobs:
     permissions:
       contents: read
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     outputs:
       build: ${{ steps.nightly.outputs.build }}
