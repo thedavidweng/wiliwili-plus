@@ -172,6 +172,6 @@ jobs:
       actions: read # Find the last scheduled run that passed.
       issues: write # Open and close the failure issue.
     steps:
-      - uses: thedavidweng/.github/full-run-report@205dc855d06e1dde491eb50989986c2417e95ca9 # v1.3.0
+      - uses: thedavidweng/.github/full-run-report@d6fb41291df3bed93a6510b3a612c58a04730caf # v1.3.2
         with:
           needs: ${{ toJSON(needs) }}

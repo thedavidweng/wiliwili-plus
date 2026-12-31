@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read # Find the last run of this workflow.
       pull-requests: read # Find the pull request of a pushed commit.
     outputs:
       code: ${{ steps.changes.outputs.code }}
@@ -29,7 +30,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - id: changes
-        uses: thedavidweng/.github/changes@205dc855d06e1dde491eb50989986c2417e95ca9 # v1.3.0
+        uses: thedavidweng/.github/changes@d6fb41291df3bed93a6510b3a612c58a04730caf # v1.3.2
         with:
           full-paths: '^(platform|scripts)/switch2/|^library/|^cmake/|CMakeLists\.txt$|^CMakePresets\.json$|^\.gitmodules$'
 
