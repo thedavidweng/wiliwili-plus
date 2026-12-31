@@ -161,3 +161,16 @@ jobs:
               gh release delete "$old_tag" --yes --cleanup-tag
             done <<< "$old_tags"
           fi
+
+  report:
+    needs: [prepare, packages, uwp, switch2-nro, publish]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: read # Find the last scheduled run that passed.
+      issues: write # Open and close the failure issue.
+    steps:
+      - uses: thedavidweng/.github/full-run-report@205dc855d06e1dde491eb50989986c2417e95ca9 # v1.3.0
+        with:
+          needs: ${{ toJSON(needs) }}
