@@ -146,3 +146,18 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 3
+
+  # The one required check for branch protection.
+  ci-gate:
+    name: CI Gate
+    if: always()
+    needs: [changes, desktop-tests, hygiene-audit, switch2-nro]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Require every job that ran to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || [ "$result" = skipped ] || exit 1; done
